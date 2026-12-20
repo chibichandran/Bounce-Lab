@@ -1,0 +1,96 @@
+/**
+ * Bounce Lab — Main Entry Point (Phase 01 Foundation)
+ * Central initialization system that connects DOM elements, loading sequence,
+ * and the core Game instance.
+ */
+(function (root) {
+  "use strict";
+
+  const BounceLab = (root.BounceLab = root.BounceLab || {});
+
+  function initBounceLab() {
+    const canvas = document.getElementById("gameCanvas");
+    const startOverlay = document.getElementById("startOverlay");
+    const startButton = document.getElementById("startButton");
+    const loaderFill = document.getElementById("loaderFill");
+    const loaderText = document.getElementById("loaderText");
+    const loaderPercent = document.getElementById("loaderPercent");
+    const hudStatus = document.getElementById("hudStatus");
+    const resolutionLabel = document.getElementById("resolutionLabel");
+
+    if (!canvas) {
+      console.error("Bounce Lab: #gameCanvas element not found.");
+      return;
+    }
+
+    const game = new BounceLab.Game(canvas);
+    BounceLab.instance = game;
+
+    try {
+      game.init();
+    } catch (error) {
+      console.error("Bounce Lab initialization failed:", error);
+      if (loaderText) {
+        loaderText.textContent = "INITIALIZATION ERROR";
+      }
+      return;
+    }
+
+    const updateResolutionReadout = () => {
+      if (!resolutionLabel) return;
+      const rect = canvas.getBoundingClientRect();
+      resolutionLabel.textContent = `${Math.round(rect.width)} × ${Math.round(rect.height)}`;
+    };
+
+    window.addEventListener("resize", () => {
+      game.resize();
+      updateResolutionReadout();
+    });
+    updateResolutionReadout();
+
+    // Smooth initial loading progression
+    let progress = 0;
+    const statusStages = [
+      { at: 20, label: "CALIBRATING CANVAS..." },
+      { at: 55, label: "LINKING CORE MODULES..." },
+      { at: 85, label: "PREPARING LAB CHAMBER..." },
+      { at: 100, label: "SYSTEMS ONLINE" }
+    ];
+
+    const loaderTimer = window.setInterval(() => {
+      progress = Math.min(100, progress + 12 + Math.floor(Math.random() * 14));
+      if (loaderFill) loaderFill.style.width = `${progress}%`;
+      if (loaderPercent) loaderPercent.textContent = `${progress}%`;
+
+      const stage = statusStages.find((s) => progress <= s.at) || statusStages[statusStages.length - 1];
+      if (loaderText) loaderText.textContent = stage.label;
+
+      if (progress >= 100) {
+        window.clearInterval(loaderTimer);
+        game.setState("ready");
+        if (hudStatus) hudStatus.textContent = "READY";
+        if (startButton) startButton.disabled = false;
+      }
+    }, 90);
+
+    const enterLab = () => {
+      if (game.state !== "ready") return;
+      game.setState("active");
+      if (startOverlay) startOverlay.classList.add("is-hidden");
+      if (hudStatus) hudStatus.textContent = "ONLINE";
+    };
+
+    if (startButton) {
+      startButton.addEventListener("click", enterLab);
+    }
+
+    window.addEventListener("keydown", (event) => {
+      if (game.state === "ready" && (event.key === "Enter" || event.key === " ")) {
+        event.preventDefault();
+        enterLab();
+      }
+    });
+  }
+
+  document.addEventListener("DOMContentLoaded", initBounceLab);
+})(window);

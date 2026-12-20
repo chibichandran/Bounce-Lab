@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Bounce Lab — A futuristic 2D HTML5 physics platformer." />
+  <title>BOUNCE LAB</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="orb orb-cyan"></div>
+    <div class="orb orb-purple"></div>
+    <div class="orb orb-blue"></div>
+    <div class="grid-overlay"></div>
+  </div>
+
+  <main class="app-shell">
+    <header class="top-bar">
+      <div class="brand-mark">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span class="brand-text">BOUNCE LAB</span>
+        <span class="phase-tag">PHASE 01</span>
+      </div>
+      <div class="system-readout" aria-label="System status">
+        <span class="readout-item">
+          <span class="readout-label">CORE</span>
+          <span class="readout-value" id="hudStatus">STANDBY</span>
+        </span>
+        <span class="readout-divider" aria-hidden="true"></span>
+        <span class="readout-item">
+          <span class="readout-label">SECTOR</span>
+          <span class="readout-value" id="hudSector">01</span>
+        </span>
+      </div>
+    </header>
+
+    <section class="stage-wrapper" aria-label="Game canvas stage">
+      <div class="canvas-frame" id="gameContainer">
+        <!-- Decorative lab corner brackets -->
+        <span class="corner corner-tl" aria-hidden="true"></span>
+        <span class="corner corner-tr" aria-hidden="true"></span>
+        <span class="corner corner-bl" aria-hidden="true"></span>
+        <span class="corner corner-br" aria-hidden="true"></span>
+
+        <canvas id="gameCanvas" width="1280" height="720" aria-label="Bounce Lab game screen">
+          Your browser does not support the HTML5 Canvas element.
+        </canvas>
+
+        <!-- Start / Loading Overlay -->
+        <div class="overlay" id="startOverlay" role="dialog" aria-labelledby="heroTitle">
+          <div class="overlay-card">
+            <div class="eyebrow">EXPERIMENTAL PHYSICS CHAMBER</div>
+            <h1 class="hero-title" id="heroTitle">
+              <span class="title-bounce">BOUNCE</span>
+              <span class="title-lab">LAB</span>
+            </h1>
+            <p class="hero-subtitle">
+              Precision kinetic platforming inside a neon containment facility.
+              Core systems initialized and ready for calibration.
+            </p>
+
+            <div class="loader-wrap" id="loaderWrap" aria-live="polite">
+              <div class="loader-meta">
+                <span id="loaderText">INITIALIZING LAB CORE...</span>
+                <span id="loaderPercent">0%</span>
+              </div>
+              <div class="loader-track">
+                <div class="loader-fill" id="loaderFill"></div>
+              </div>
+            </div>
+
+            <button class="btn-primary" id="startButton" type="button" disabled>
+              <span class="btn-glow" aria-hidden="true"></span>
+              <span class="btn-label">ENTER LAB</span>
+            </button>
+
+            <div class="overlay-footer">
+              <span>HTML5 CANVAS</span>
+              <span class="dot-sep" aria-hidden="true"></span>
+              <span>MODULAR ES6</span>
+              <span class="dot-sep" aria-hidden="true"></span>
+              <span>READY FOR PHASE 02</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="bottom-bar">
+      <span>Press <kbd>Enter</kbd> or <kbd>Space</kbd> to enter the chamber</span>
+      <span class="resolution-label" id="resolutionLabel">1280 × 720</span>
+    </footer>
+  </main>
+
+  <!-- Modular Game Scripts (Dependency Order) -->
+  <script src="js/physics.js"></script>
+  <script src="js/player.js"></script>
+  <script src="js/levels.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
