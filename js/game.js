@@ -87,7 +87,8 @@
       // Render layered futuristic laboratory environment
       this.environment.render(ctx);
 
-      // Render interactive bounce pads
+      // Render platforms and interactive bounce pads
+      this.levels.renderPlatforms(ctx);
       this.levels.renderBouncePads(ctx);
 
       // Render player character above pads and background

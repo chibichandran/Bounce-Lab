@@ -7,6 +7,27 @@
 
   const BounceLab = (root.BounceLab = root.BounceLab || {});
 
+  const PLATFORM_THEMES = {
+    standard: {
+      top: "#22d3ee",
+      bodyTop: "#13203d",
+      bodyBottom: "#0a1124",
+      glow: "rgba(34, 211, 238,"
+    },
+    elevated: {
+      top: "#60a5fa",
+      bodyTop: "#172546",
+      bodyBottom: "#0b1329",
+      glow: "rgba(59, 130, 246,"
+    },
+    narrow: {
+      top: "#c084fc",
+      bodyTop: "#221642",
+      bodyBottom: "#0e0a21",
+      glow: "rgba(168, 85, 247,"
+    }
+  };
+
   const PAD_THEMES = {
     standard: {
       primary: "#22d3ee",
@@ -39,7 +60,13 @@
         id: "sector-01",
         name: "Calibration Chamber",
         theme: "neon-lab",
-        platforms: [],
+        platforms: [
+          { id: "plat-1", type: "standard", x: 110, y: 500, width: 190, height: 18 },
+          { id: "plat-2", type: "elevated", x: 380, y: 400, width: 200, height: 18 },
+          { id: "plat-3", type: "narrow", x: 690, y: 310, width: 120, height: 16 },
+          { id: "plat-4", type: "elevated", x: 900, y: 420, width: 210, height: 18 },
+          { id: "plat-5", type: "narrow", x: 520, y: 210, width: 140, height: 16 }
+        ],
         bouncePads: [
           {
             id: "pad-standard",
@@ -88,6 +115,11 @@
       return level && Array.isArray(level.bouncePads) ? level.bouncePads : [];
     },
 
+    getPlatforms() {
+      const level = this.getCurrentLevel();
+      return level && Array.isArray(level.platforms) ? level.platforms : [];
+    },
+
     update(dt) {
       this.elapsedTime += dt;
       const pads = this.getBouncePads();
@@ -96,6 +128,61 @@
           pad.activation = Math.max(0, pad.activation - dt * 3.4);
         }
       }
+    },
+
+    renderPlatforms(ctx) {
+      const platforms = this.getPlatforms();
+      if (!ctx || platforms.length === 0) return;
+
+      for (const plat of platforms) {
+        this.drawPlatform(ctx, plat);
+      }
+    },
+
+    drawPlatform(ctx, plat) {
+      const theme = PLATFORM_THEMES[plat.type] || PLATFORM_THEMES.standard;
+      const pulse = 0.55 + 0.45 * Math.sin(this.elapsedTime * 3 + plat.x * 0.015);
+
+      ctx.save();
+
+      // Subtle underside ambient glow
+      const underGlow = ctx.createLinearGradient(0, plat.y + plat.height, 0, plat.y + plat.height + 22);
+      underGlow.addColorStop(0, `${theme.glow} ${(0.18 + pulse * 0.1).toFixed(2)})`);
+      underGlow.addColorStop(1, `${theme.glow} 0)`);
+      ctx.fillStyle = underGlow;
+      ctx.fillRect(plat.x + 8, plat.y + plat.height, plat.width - 16, 22);
+
+      // Metallic deck body
+      const bodyGrad = ctx.createLinearGradient(0, plat.y, 0, plat.y + plat.height);
+      bodyGrad.addColorStop(0, theme.bodyTop);
+      bodyGrad.addColorStop(1, theme.bodyBottom);
+
+      ctx.fillStyle = bodyGrad;
+      ctx.strokeStyle = `${theme.glow} 0.45)`;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(plat.x, plat.y, plat.width, plat.height, 5);
+      ctx.fill();
+      ctx.stroke();
+
+      // Glowing top neon rail
+      ctx.fillStyle = theme.top;
+      ctx.shadowColor = theme.top;
+      ctx.shadowBlur = 8;
+      ctx.beginPath();
+      ctx.roundRect(plat.x + 3, plat.y + 1, plat.width - 6, 3, 1.5);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      // Energy nodes on ends
+      for (const nodeX of [plat.x + 10, plat.x + plat.width - 10]) {
+        ctx.fillStyle = `${theme.glow} ${(0.5 + pulse * 0.4).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(nodeX, plat.y + plat.height * 0.58, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
     },
 
     renderBouncePads(ctx) {

@@ -284,6 +284,7 @@
       }
 
       // Integrate position
+      const prevX = this.x;
       const prevY = this.y;
       this.x += this.vx * dt;
       this.y += this.vy * dt;
@@ -301,6 +302,9 @@
         this.vx = 0;
       }
 
+      // Re-evaluate grounded state against bounce pads, platforms, and floor
+      this.grounded = false;
+
       // Bounce pad collision (only when descending onto top surface)
       const bouncePads = BounceLab.Levels ? BounceLab.Levels.getBouncePads() : [];
       if (BounceLab.Physics && typeof BounceLab.Physics.resolveBouncePads === "function") {
@@ -309,6 +313,20 @@
           this.coyoteTimer = 0;
           this.jumpBufferTimer = 0;
           this.triggerBounceEffect(pad.type);
+        }
+      }
+
+      // Solid platform collisions
+      const platforms = BounceLab.Levels ? BounceLab.Levels.getPlatforms() : [];
+      if (BounceLab.Physics && typeof BounceLab.Physics.resolvePlatforms === "function") {
+        const { landed, impactSpeed } = BounceLab.Physics.resolvePlatforms(
+          this,
+          prevX,
+          prevY,
+          platforms
+        );
+        if (landed) {
+          this.triggerLandingEffect(impactSpeed);
         }
       }
 

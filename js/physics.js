@@ -99,6 +99,69 @@
       }
 
       return { bounced: false, pad: null, bounceVelocity: 0 };
+    },
+
+    /**
+     * Resolves solid AABB collisions against platforms (top landing, ceiling, and sides).
+     */
+    resolvePlatforms(entity, prevX, prevY, platforms) {
+      if (!entity || !Array.isArray(platforms) || platforms.length === 0) {
+        return { landed: false, impactSpeed: 0 };
+      }
+
+      const scale = entity.scale || 1;
+      const halfW = (entity.width * scale) * 0.42;
+      const height = entity.height * scale;
+      let landed = false;
+      let impactSpeed = 0;
+
+      for (const plat of platforms) {
+        const left = entity.x - halfW;
+        const right = entity.x + halfW;
+        const top = entity.y - height;
+        const bottom = entity.y;
+
+        const overlapX = right > plat.x && left < plat.x + plat.width;
+
+        // 1. Landing on top surface
+        if (entity.vy >= 0 && overlapX && prevY <= plat.y + 6 && bottom >= plat.y) {
+          impactSpeed = Math.max(impactSpeed, entity.vy);
+          if (!entity.grounded) {
+            landed = true;
+          }
+          entity.y = plat.y;
+          entity.vy = 0;
+          entity.grounded = true;
+          continue;
+        }
+
+        // 2. Hitting underside while rising
+        const prevTop = prevY - height;
+        if (
+          entity.vy < 0 &&
+          overlapX &&
+          prevTop >= plat.y + plat.height - 6 &&
+          top <= plat.y + plat.height
+        ) {
+          entity.y = plat.y + plat.height + height;
+          entity.vy = 0;
+          continue;
+        }
+
+        // 3. Horizontal side collisions
+        const overlapY = bottom > plat.y + 4 && top < plat.y + plat.height - 4;
+        if (overlapY) {
+          if (prevX + halfW <= plat.x + 6 && right > plat.x) {
+            entity.x = plat.x - halfW;
+            entity.vx = 0;
+          } else if (prevX - halfW >= plat.x + plat.width - 6 && left < plat.x + plat.width) {
+            entity.x = plat.x + plat.width + halfW;
+            entity.vx = 0;
+          }
+        }
+      }
+
+      return { landed, impactSpeed };
     }
   };
 
