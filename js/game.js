@@ -23,7 +23,10 @@
       // Core subsystem references
       this.physics = BounceLab.Physics;
       this.levels = BounceLab.Levels;
-      this.player = new BounceLab.Player();
+      this.player = new BounceLab.Player({
+        x: this.logicalWidth * 0.5,
+        y: this.logicalHeight - 96
+      });
       this.environment = new BounceLab.Environment(this.logicalWidth, this.logicalHeight);
     }
 
