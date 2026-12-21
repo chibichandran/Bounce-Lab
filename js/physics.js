@@ -1,6 +1,7 @@
 /**
- * Bounce Lab — Physics Module (Phase 01 Foundation)
- * Central configuration and placeholder structure for future physics systems.
+ * Bounce Lab — Physics Module (Phase 05)
+ * Central configurable physics constants, frame-rate independent gravity,
+ * terminal velocity clamping, and ground/surface collision helpers.
  */
 (function (root) {
   "use strict";
@@ -9,20 +10,55 @@
 
   const Physics = {
     constants: {
-      gravity: 0, // Reserved for Phase 02+
-      maxVelocityX: 0,
-      maxVelocityY: 0,
-      friction: 0,
-      bounceRestitution: 0
+      gravity: 1750,
+      fallGravityMultiplier: 1.38,
+      maxVelocityX: 380,
+      maxVelocityY: 980,
+      jumpVelocity: -670,
+      coyoteTime: 0.09,
+      jumpBufferTime: 0.1,
+      bounceRestitution: 0.85
     },
 
     init() {
-      // Ready for physics simulation setup in upcoming phases.
       return true;
     },
 
     step(_deltaTime) {
-      // No active entity physics in Phase 01.
+      // Global world physics step (reserved for multi-entity simulation).
+    },
+
+    /**
+     * Applies continuous, frame-rate independent downward gravity.
+     * Uses a slightly stronger multiplier while falling for crisp platformer feel.
+     */
+    applyGravity(entity, dt) {
+      if (!entity || entity.grounded) return;
+
+      const multiplier = entity.vy > 0 ? this.constants.fallGravityMultiplier : 1;
+      entity.vy += this.constants.gravity * multiplier * dt;
+
+      if (entity.vy > this.constants.maxVelocityY) {
+        entity.vy = this.constants.maxVelocityY;
+      }
+    },
+
+    /**
+     * Resolves floor boundary collision and reports landing impact.
+     */
+    resolveGroundCollision(entity, groundY) {
+      if (!entity) return { landed: false, impactSpeed: 0 };
+
+      if (entity.y >= groundY) {
+        const impactSpeed = Math.max(0, entity.vy);
+        const wasAirborne = !entity.grounded;
+        entity.y = groundY;
+        entity.vy = 0;
+        entity.grounded = true;
+        return { landed: wasAirborne, impactSpeed };
+      }
+
+      return { landed: false, impactSpeed: 0 };
     }
   };
 

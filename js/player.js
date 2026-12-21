@@ -107,7 +107,8 @@
         groundY: config.groundY ?? 624
       };
 
-      // Movement & jump tuning
+      // Movement & jump tuning (reads from BounceLab.Physics when available)
+      const phys = BounceLab.Physics ? BounceLab.Physics.constants : {};
       this.vx = 0;
       this.vy = 0;
       this.maxSpeed = config.maxSpeed ?? 360;
@@ -115,10 +116,13 @@
       this.groundDecel = config.groundDecel ?? 2200;
       this.airAccel = config.airAccel ?? 1650;
       this.airDecel = config.airDecel ?? 650;
-      this.gravity = config.gravity ?? 1650;
-      this.jumpVelocity = config.jumpVelocity ?? -640;
+      this.jumpVelocity = config.jumpVelocity ?? phys.jumpVelocity ?? -670;
+      this.coyoteDuration = phys.coyoteTime ?? 0.09;
+      this.jumpBufferDuration = phys.jumpBufferTime ?? 0.1;
 
       this.grounded = true;
+      this.coyoteTimer = 0;
+      this.jumpBufferTimer = 0;
       this.active = false;
       this.input = new InputController();
 
@@ -129,7 +133,9 @@
       this.blinkTimer = 0;
       this.isBlinking = false;
 
-      // Procedural pose parameters
+      // Procedural pose & squash-and-stretch impulse
+      this.squashImpulseX = 0;
+      this.squashImpulseY = 0;
       this.pose = {
         bobY: 0,
         squashX: 1,
@@ -140,8 +146,10 @@
         corePulse: 0.5
       };
 
-      // Ambient energy motes emitted by the character
+      // Ambient energy motes & jump/landing burst effects
       this.energyMotes = this.createEnergyMotes(8);
+      this.burstParticles = [];
+      this.shockwaves = [];
     }
 
     init() {
@@ -213,10 +221,16 @@
 
       this.syncAnimationState();
 
-      // Update orbiting energy motes
+      // Update orbiting energy motes & transient burst effects
       for (const mote of this.energyMotes) {
         mote.angle += mote.speed * dt;
       }
+      this.updateEffects(dt);
+
+      // Decay squash-and-stretch impulses smoothly
+      const decay = Math.exp(-12 * dt);
+      this.squashImpulseX *= decay;
+      this.squashImpulseY *= decay;
 
       this.updatePose();
     }
@@ -243,15 +257,30 @@
         }
       }
 
-      // Jump trigger when grounded
-      if (this.input.consumeJumpPress() && this.grounded) {
-        this.vy = this.jumpVelocity;
-        this.grounded = false;
+      // Jump buffering & coyote time for responsive, single-jump control
+      if (this.input.consumeJumpPress()) {
+        this.jumpBufferTimer = this.jumpBufferDuration;
+      } else {
+        this.jumpBufferTimer = Math.max(0, this.jumpBufferTimer - dt);
       }
 
-      // Apply gravity while airborne
-      if (!this.grounded) {
-        this.vy += this.gravity * dt;
+      if (this.grounded) {
+        this.coyoteTimer = this.coyoteDuration;
+      } else {
+        this.coyoteTimer = Math.max(0, this.coyoteTimer - dt);
+      }
+
+      if (this.jumpBufferTimer > 0 && this.coyoteTimer > 0) {
+        this.vy = this.jumpVelocity;
+        this.grounded = false;
+        this.coyoteTimer = 0;
+        this.jumpBufferTimer = 0;
+        this.triggerTakeoffEffect();
+      }
+
+      // Continuous gravity via Physics module
+      if (BounceLab.Physics && typeof BounceLab.Physics.applyGravity === "function") {
+        BounceLab.Physics.applyGravity(this, dt);
       }
 
       // Integrate position
@@ -271,11 +300,15 @@
         this.vx = 0;
       }
 
-      // Ground plane contact
-      if (this.y >= this.bounds.groundY) {
-        this.y = this.bounds.groundY;
-        this.vy = 0;
-        this.grounded = true;
+      // Ground plane contact via Physics module
+      if (BounceLab.Physics && typeof BounceLab.Physics.resolveGroundCollision === "function") {
+        const { landed, impactSpeed } = BounceLab.Physics.resolveGroundCollision(
+          this,
+          this.bounds.groundY
+        );
+        if (landed) {
+          this.triggerLandingEffect(impactSpeed);
+        }
       }
     }
 
@@ -354,6 +387,75 @@
           break;
         }
       }
+
+      this.pose.squashX = Math.max(0.75, Math.min(1.3, this.pose.squashX + this.squashImpulseX));
+      this.pose.squashY = Math.max(0.75, Math.min(1.3, this.pose.squashY + this.squashImpulseY));
+    }
+
+    triggerTakeoffEffect() {
+      this.squashImpulseX = -0.14;
+      this.squashImpulseY = 0.16;
+      this.spawnBurst(this.x, this.y - 4, 7, -1);
+      this.shockwaves.push({
+        x: this.x,
+        y: this.y,
+        radius: 6,
+        maxRadius: 28,
+        alpha: 0.75,
+        color: "rgba(34, 211, 238,"
+      });
+    }
+
+    triggerLandingEffect(impactSpeed) {
+      const intensity = Math.min(1, impactSpeed / 700);
+      this.squashImpulseX = 0.18 * intensity;
+      this.squashImpulseY = -0.16 * intensity;
+      this.spawnBurst(this.x, this.bounds.groundY - 2, 8, 1);
+      this.shockwaves.push({
+        x: this.x,
+        y: this.bounds.groundY,
+        radius: 8,
+        maxRadius: 34 + intensity * 14,
+        alpha: 0.55 + intensity * 0.3,
+        color: "rgba(168, 85, 247,"
+      });
+    }
+
+    spawnBurst(x, y, count, dir) {
+      for (let i = 0; i < count; i += 1) {
+        const spread = (Math.random() - 0.5) * 180;
+        this.burstParticles.push({
+          x: x + (Math.random() - 0.5) * 16,
+          y,
+          vx: spread,
+          vy: dir === -1 ? 40 + Math.random() * 90 : -(40 + Math.random() * 110),
+          life: 0,
+          maxLife: 0.25 + Math.random() * 0.2,
+          size: 1.6 + Math.random() * 1.8
+        });
+      }
+    }
+
+    updateEffects(dt) {
+      for (let i = this.burstParticles.length - 1; i >= 0; i -= 1) {
+        const p = this.burstParticles[i];
+        p.life += dt;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vx *= Math.exp(-4 * dt);
+        if (p.life >= p.maxLife) {
+          this.burstParticles.splice(i, 1);
+        }
+      }
+
+      for (let i = this.shockwaves.length - 1; i >= 0; i -= 1) {
+        const s = this.shockwaves[i];
+        s.radius += 110 * dt;
+        s.alpha -= 2.2 * dt;
+        if (s.alpha <= 0 || s.radius >= s.maxRadius) {
+          this.shockwaves.splice(i, 1);
+        }
+      }
     }
 
     render(ctx) {
@@ -362,6 +464,7 @@
       ctx.save();
       // Ground shadow & thruster glow on the chamber floor
       this.drawFloorShadow(ctx);
+      this.drawEffects(ctx);
 
       // Anchor at bottom-center, apply facing, scale, squash-and-stretch, and idle bob
       ctx.translate(this.x, this.y + this.pose.bobY);
@@ -376,6 +479,30 @@
       this.drawHeadAndVisor(ctx);
       this.drawFrontArm(ctx);
 
+      ctx.restore();
+    }
+
+    drawEffects(ctx) {
+      ctx.save();
+      for (const s of this.shockwaves) {
+        ctx.save();
+        ctx.translate(s.x, s.y);
+        ctx.scale(1, 0.28);
+        ctx.strokeStyle = `${s.color} ${Math.max(0, s.alpha).toFixed(2)})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, s.radius, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      for (const p of this.burstParticles) {
+        const alpha = Math.max(0, 1 - p.life / p.maxLife);
+        ctx.fillStyle = `rgba(34, 211, 238, ${alpha.toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.restore();
     }
 
