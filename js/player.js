@@ -104,6 +104,7 @@
       this.bounds = {
         minX: config.minX ?? 24,
         maxX: config.maxX ?? 1256,
+        minY: config.minY ?? 48,
         groundY: config.groundY ?? 624
       };
 
@@ -173,10 +174,13 @@
       this.y = y;
     }
 
-    setBounds(minX, maxX, groundY) {
+    setBounds(minX, maxX, groundY, minY) {
       this.bounds.minX = minX;
       this.bounds.maxX = maxX;
       this.bounds.groundY = groundY;
+      if (typeof minY === "number") {
+        this.bounds.minY = minY;
+      }
     }
 
     setAnimationState(nextState) {
@@ -278,66 +282,64 @@
         this.triggerTakeoffEffect();
       }
 
-      // Continuous gravity via Physics module
-      if (BounceLab.Physics && typeof BounceLab.Physics.applyGravity === "function") {
-        BounceLab.Physics.applyGravity(this, dt);
-      }
+      // Sub-stepped physics integration for frame-rate independent stability
+      const safeDt = Math.min(dt, 0.05);
+      const maxSubStep = 1 / 120;
+      const steps = Math.max(1, Math.ceil(safeDt / maxSubStep));
+      const subDt = safeDt / steps;
 
-      // Integrate position
-      const prevX = this.x;
-      const prevY = this.y;
-      this.x += this.vx * dt;
-      this.y += this.vy * dt;
-
-      // Clamp to horizontal chamber boundaries
-      const halfW = (this.width * this.scale) * 0.5;
-      const minBound = this.bounds.minX + halfW;
-      const maxBound = this.bounds.maxX - halfW;
-
-      if (this.x < minBound) {
-        this.x = minBound;
-        this.vx = 0;
-      } else if (this.x > maxBound) {
-        this.x = maxBound;
-        this.vx = 0;
-      }
-
-      // Re-evaluate grounded state against bounce pads, platforms, and floor
-      this.grounded = false;
-
-      // Bounce pad collision (only when descending onto top surface)
       const bouncePads = BounceLab.Levels ? BounceLab.Levels.getBouncePads() : [];
-      if (BounceLab.Physics && typeof BounceLab.Physics.resolveBouncePads === "function") {
-        const { bounced, pad } = BounceLab.Physics.resolveBouncePads(this, prevY, bouncePads);
-        if (bounced && pad) {
-          this.coyoteTimer = 0;
-          this.jumpBufferTimer = 0;
-          this.triggerBounceEffect(pad.type);
-        }
-      }
-
-      // Solid platform collisions
       const platforms = BounceLab.Levels ? BounceLab.Levels.getPlatforms() : [];
-      if (BounceLab.Physics && typeof BounceLab.Physics.resolvePlatforms === "function") {
-        const { landed, impactSpeed } = BounceLab.Physics.resolvePlatforms(
-          this,
-          prevX,
-          prevY,
-          platforms
-        );
-        if (landed) {
-          this.triggerLandingEffect(impactSpeed);
-        }
-      }
+      this.lastBoundsHit = { hitLeft: false, hitRight: false, hitTop: false };
 
-      // Ground plane contact via Physics module
-      if (BounceLab.Physics && typeof BounceLab.Physics.resolveGroundCollision === "function") {
-        const { landed, impactSpeed } = BounceLab.Physics.resolveGroundCollision(
-          this,
-          this.bounds.groundY
-        );
-        if (landed) {
-          this.triggerLandingEffect(impactSpeed);
+      for (let i = 0; i < steps; i += 1) {
+        if (BounceLab.Physics && typeof BounceLab.Physics.applyGravity === "function") {
+          BounceLab.Physics.applyGravity(this, subDt);
+        }
+
+        const prevX = this.x;
+        const prevY = this.y;
+        this.x += this.vx * subDt;
+        this.y += this.vy * subDt;
+
+        this.grounded = false;
+
+        if (BounceLab.Physics && typeof BounceLab.Physics.resolveBouncePads === "function") {
+          const { bounced, pad } = BounceLab.Physics.resolveBouncePads(this, prevY, bouncePads);
+          if (bounced && pad) {
+            this.coyoteTimer = 0;
+            this.jumpBufferTimer = 0;
+            this.triggerBounceEffect(pad.type);
+          }
+        }
+
+        if (BounceLab.Physics && typeof BounceLab.Physics.resolvePlatforms === "function") {
+          const { landed, impactSpeed } = BounceLab.Physics.resolvePlatforms(
+            this,
+            prevX,
+            prevY,
+            platforms
+          );
+          if (landed) {
+            this.triggerLandingEffect(impactSpeed);
+          }
+        }
+
+        if (BounceLab.Physics && typeof BounceLab.Physics.resolveScreenBounds === "function") {
+          const hit = BounceLab.Physics.resolveScreenBounds(this, this.bounds);
+          if (hit.hitLeft) this.lastBoundsHit.hitLeft = true;
+          if (hit.hitRight) this.lastBoundsHit.hitRight = true;
+          if (hit.hitTop) this.lastBoundsHit.hitTop = true;
+        }
+
+        if (BounceLab.Physics && typeof BounceLab.Physics.resolveGroundCollision === "function") {
+          const { landed, impactSpeed } = BounceLab.Physics.resolveGroundCollision(
+            this,
+            this.bounds.groundY
+          );
+          if (landed) {
+            this.triggerLandingEffect(impactSpeed);
+          }
         }
       }
     }

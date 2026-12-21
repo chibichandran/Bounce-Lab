@@ -228,8 +228,7 @@ body {
 
 .canvas-frame {
   position: relative;
-  width: 100%;
-  max-width: 1280px;
+  width: min(100%, 1280px, calc((100vh - 128px) * 16 / 9));
   aspect-ratio: 16 / 9;
   border-radius: 14px;
   overflow: hidden;

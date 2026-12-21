@@ -157,11 +157,58 @@
           } else if (prevX - halfW >= plat.x + plat.width - 6 && left < plat.x + plat.width) {
             entity.x = plat.x + plat.width + halfW;
             entity.vx = 0;
+          } else if (overlapX) {
+            // Minimal-penetration fallback to prevent ever getting stuck inside a platform
+            const penLeft = right - plat.x;
+            const penRight = plat.x + plat.width - left;
+            if (penLeft < penRight) {
+              entity.x = plat.x - halfW;
+              if (entity.vx > 0) entity.vx = 0;
+            } else {
+              entity.x = plat.x + plat.width + halfW;
+              if (entity.vx < 0) entity.vx = 0;
+            }
           }
         }
       }
 
       return { landed, impactSpeed };
+    },
+
+    /**
+     * Enforces left, right, and top screen boundaries cleanly.
+     */
+    resolveScreenBounds(entity, bounds) {
+      if (!entity || !bounds) return { hitLeft: false, hitRight: false, hitTop: false };
+
+      const scale = entity.scale || 1;
+      const halfW = (entity.width * scale) * 0.5;
+      const height = entity.height * scale;
+      const minX = (bounds.minX ?? 0) + halfW;
+      const maxX = (bounds.maxX ?? 1280) - halfW;
+      const minY = (bounds.minY ?? 48) + height;
+
+      let hitLeft = false;
+      let hitRight = false;
+      let hitTop = false;
+
+      if (entity.x < minX) {
+        entity.x = minX;
+        if (entity.vx < 0) entity.vx = 0;
+        hitLeft = true;
+      } else if (entity.x > maxX) {
+        entity.x = maxX;
+        if (entity.vx > 0) entity.vx = 0;
+        hitRight = true;
+      }
+
+      if (entity.y < minY) {
+        entity.y = minY;
+        if (entity.vy < 0) entity.vy = 0;
+        hitTop = true;
+      }
+
+      return { hitLeft, hitRight, hitTop };
     }
   };
 

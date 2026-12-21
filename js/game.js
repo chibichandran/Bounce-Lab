@@ -91,6 +91,9 @@
       this.levels.renderPlatforms(ctx);
       this.levels.renderBouncePads(ctx);
 
+      // Render subtle glowing containment boundaries
+      this.renderArenaBounds(ctx);
+
       // Render player character above pads and background
       this.player.render(ctx);
 
@@ -108,6 +111,26 @@
         );
         ctx.restore();
       }
+    }
+
+    renderArenaBounds(ctx) {
+      const bounds = this.player ? this.player.bounds : { minX: 24, maxX: 1256, minY: 48, groundY: 624 };
+      const pulse = 0.25 + 0.12 * Math.sin(this.elapsedTime * 2.5);
+
+      ctx.save();
+      ctx.strokeStyle = `rgba(34, 211, 238, ${pulse.toFixed(2)})`;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      // Left & right containment rails
+      ctx.moveTo(bounds.minX, bounds.minY);
+      ctx.lineTo(bounds.minX, bounds.groundY);
+      ctx.moveTo(bounds.maxX, bounds.minY);
+      ctx.lineTo(bounds.maxX, bounds.groundY);
+      // Top containment rail
+      ctx.moveTo(bounds.minX, bounds.minY);
+      ctx.lineTo(bounds.maxX, bounds.minY);
+      ctx.stroke();
+      ctx.restore();
     }
   }
 
