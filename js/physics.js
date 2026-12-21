@@ -8,7 +8,14 @@
 
   const BounceLab = (root.BounceLab = root.BounceLab || {});
 
+  const BOUNCE_PRESETS = Object.freeze({
+    standard: { velocity: -780, label: "STANDARD" },
+    power: { velocity: -960, label: "POWER" },
+    energy: { velocity: -1160, label: "ENERGY" }
+  });
+
   const Physics = {
+    BOUNCE_PRESETS,
     constants: {
       gravity: 1750,
       fallGravityMultiplier: 1.38,
@@ -59,6 +66,39 @@
       }
 
       return { landed: false, impactSpeed: 0 };
+    },
+
+    /**
+     * Detects top-surface contact with bounce pads when descending.
+     * Prevents side/bottom triggers and repeated mid-air triggers.
+     */
+    resolveBouncePads(entity, prevY, bouncePads) {
+      if (!entity || !Array.isArray(bouncePads) || entity.vy < 0) {
+        return { bounced: false, pad: null, bounceVelocity: 0 };
+      }
+
+      const halfW = (entity.width * (entity.scale || 1)) * 0.35;
+      const left = entity.x - halfW;
+      const right = entity.x + halfW;
+
+      for (const pad of bouncePads) {
+        const withinX = right >= pad.x && left <= pad.x + pad.width;
+        const crossedTop = prevY <= pad.y + 6 && entity.y >= pad.y;
+
+        if (withinX && crossedTop) {
+          const preset = BOUNCE_PRESETS[pad.type] || BOUNCE_PRESETS.standard;
+          const bounceVelocity = pad.bounceVelocity ?? preset.velocity;
+
+          entity.y = pad.y;
+          entity.vy = bounceVelocity;
+          entity.grounded = false;
+          pad.activation = 1;
+
+          return { bounced: true, pad, bounceVelocity };
+        }
+      }
+
+      return { bounced: false, pad: null, bounceVelocity: 0 };
     }
   };
 

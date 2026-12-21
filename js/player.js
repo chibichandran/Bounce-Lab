@@ -284,6 +284,7 @@
       }
 
       // Integrate position
+      const prevY = this.y;
       this.x += this.vx * dt;
       this.y += this.vy * dt;
 
@@ -300,6 +301,17 @@
         this.vx = 0;
       }
 
+      // Bounce pad collision (only when descending onto top surface)
+      const bouncePads = BounceLab.Levels ? BounceLab.Levels.getBouncePads() : [];
+      if (BounceLab.Physics && typeof BounceLab.Physics.resolveBouncePads === "function") {
+        const { bounced, pad } = BounceLab.Physics.resolveBouncePads(this, prevY, bouncePads);
+        if (bounced && pad) {
+          this.coyoteTimer = 0;
+          this.jumpBufferTimer = 0;
+          this.triggerBounceEffect(pad.type);
+        }
+      }
+
       // Ground plane contact via Physics module
       if (BounceLab.Physics && typeof BounceLab.Physics.resolveGroundCollision === "function") {
         const { landed, impactSpeed } = BounceLab.Physics.resolveGroundCollision(
@@ -314,6 +326,9 @@
 
     syncAnimationState() {
       if (!this.grounded) {
+        if (this.animState === ANIMATION_STATES.BOUNCE && this.stateTime < 0.16 && this.vy < 0) {
+          return;
+        }
         if (this.vy < 0) {
           this.setAnimationState(ANIMATION_STATES.JUMP);
         } else {
@@ -421,17 +436,42 @@
       });
     }
 
-    spawnBurst(x, y, count, dir) {
+    triggerBounceEffect(padType) {
+      this.setAnimationState(ANIMATION_STATES.BOUNCE);
+      const powerScale = padType === "energy" ? 1.35 : padType === "power" ? 1.15 : 1;
+      this.squashImpulseX = -0.18 * powerScale;
+      this.squashImpulseY = 0.2 * powerScale;
+
+      const color =
+        padType === "energy"
+          ? "rgba(232, 121, 249,"
+          : padType === "power"
+            ? "rgba(96, 165, 250,"
+            : "rgba(34, 211, 238,";
+
+      this.spawnBurst(this.x, this.y - 2, padType === "energy" ? 14 : 10, -1, color);
+      this.shockwaves.push({
+        x: this.x,
+        y: this.y,
+        radius: 8,
+        maxRadius: 36 * powerScale,
+        alpha: 0.9,
+        color
+      });
+    }
+
+    spawnBurst(x, y, count, dir, color = "rgba(34, 211, 238,") {
       for (let i = 0; i < count; i += 1) {
-        const spread = (Math.random() - 0.5) * 180;
+        const spread = (Math.random() - 0.5) * 200;
         this.burstParticles.push({
-          x: x + (Math.random() - 0.5) * 16,
+          x: x + (Math.random() - 0.5) * 18,
           y,
           vx: spread,
-          vy: dir === -1 ? 40 + Math.random() * 90 : -(40 + Math.random() * 110),
+          vy: dir === -1 ? 45 + Math.random() * 110 : -(45 + Math.random() * 110),
           life: 0,
-          maxLife: 0.25 + Math.random() * 0.2,
-          size: 1.6 + Math.random() * 1.8
+          maxLife: 0.26 + Math.random() * 0.22,
+          size: 1.7 + Math.random() * 2,
+          color
         });
       }
     }
@@ -498,7 +538,7 @@
 
       for (const p of this.burstParticles) {
         const alpha = Math.max(0, 1 - p.life / p.maxLife);
-        ctx.fillStyle = `rgba(34, 211, 238, ${alpha.toFixed(2)})`;
+        ctx.fillStyle = `${p.color || "rgba(34, 211, 238,"} ${alpha.toFixed(2)})`;
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
         ctx.fill();

@@ -74,6 +74,7 @@
       this.elapsedTime += dt;
 
       this.environment.update(dt);
+      this.levels.update(dt);
       this.physics.step(dt);
       this.player.update(dt);
     }
@@ -86,7 +87,10 @@
       // Render layered futuristic laboratory environment
       this.environment.render(ctx);
 
-      // Reserved player render hook
+      // Render interactive bounce pads
+      this.levels.renderBouncePads(ctx);
+
+      // Render player character above pads and background
       this.player.render(ctx);
 
       // Active-stage minimal readout inside canvas
