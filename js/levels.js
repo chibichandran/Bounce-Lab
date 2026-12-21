@@ -59,13 +59,24 @@
       {
         id: "sector-01",
         name: "Calibration Chamber",
+        objective: "Reach the Exit Portal using the three bounce pads.",
         theme: "neon-lab",
+        spawn: { x: 100, y: 624 },
+        goal: { x: 1135, y: 260, radius: 34, label: "EXIT" },
+        tutorialPrompts: [
+          { x: 100, y: 558, title: "MOVE", text: "A / D or ← / →", color: "#22d3ee" },
+          { x: 205, y: 454, title: "JUMP", text: "SPACE / W / ↑", color: "#60a5fa" },
+          { x: 280, y: 552, title: "STANDARD PAD", text: "Normal Bounce", color: "#22d3ee" },
+          { x: 640, y: 552, title: "POWER PAD", text: "Stronger Bounce", color: "#60a5fa" },
+          { x: 1005, y: 552, title: "ENERGY PAD", text: "High-Energy Bounce", color: "#e879f9" }
+        ],
         platforms: [
           { id: "plat-1", type: "standard", x: 110, y: 500, width: 190, height: 18 },
           { id: "plat-2", type: "elevated", x: 380, y: 400, width: 200, height: 18 },
           { id: "plat-3", type: "narrow", x: 690, y: 310, width: 120, height: 16 },
-          { id: "plat-4", type: "elevated", x: 900, y: 420, width: 210, height: 18 },
-          { id: "plat-5", type: "narrow", x: 520, y: 210, width: 140, height: 16 }
+          { id: "plat-4", type: "elevated", x: 880, y: 420, width: 170, height: 18 },
+          { id: "plat-5", type: "narrow", x: 520, y: 210, width: 140, height: 16 },
+          { id: "plat-exit", type: "standard", x: 1060, y: 260, width: 150, height: 18 }
         ],
         bouncePads: [
           {
@@ -95,8 +106,7 @@
             height: 16,
             activation: 0
           }
-        ],
-        spawn: { x: 160, y: 520 }
+        ]
       }
     ],
 
@@ -256,6 +266,118 @@
       ctx.fillText(theme.label, centerX, drawY + drawH + 11);
 
       ctx.restore();
+    },
+
+    renderSpawnMarker(ctx) {
+      const level = this.getCurrentLevel();
+      if (!ctx || !level || !level.spawn) return;
+      const { x, y } = level.spawn;
+      const pulse = 0.55 + 0.45 * Math.sin(this.elapsedTime * 3);
+
+      ctx.save();
+      ctx.fillStyle = `rgba(34, 211, 238, ${(0.14 + pulse * 0.1).toFixed(2)})`;
+      ctx.strokeStyle = `rgba(34, 211, 238, ${(0.45 + pulse * 0.3).toFixed(2)})`;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(x - 36, y - 5, 72, 6, 3);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.font = '700 9px "Cascadia Code", "Consolas", monospace';
+      ctx.fillStyle = "rgba(34, 211, 238, 0.78)";
+      ctx.textAlign = "center";
+      ctx.fillText("START", x, y + 14);
+      ctx.restore();
+    },
+
+    renderGoalPortal(ctx) {
+      const level = this.getCurrentLevel();
+      if (!ctx || !level || !level.goal) return;
+      const { x, y, radius = 34, label = "EXIT" } = level.goal;
+      const centerY = y - radius - 8;
+      const pulse = 0.5 + 0.5 * Math.sin(this.elapsedTime * 4);
+
+      ctx.save();
+
+      // Outer radiant aura
+      const aura = ctx.createRadialGradient(x, centerY, radius * 0.2, x, centerY, radius * 1.9);
+      aura.addColorStop(0, `rgba(34, 211, 238, ${(0.35 + pulse * 0.2).toFixed(2)})`);
+      aura.addColorStop(0.55, `rgba(168, 85, 247, ${(0.22 + pulse * 0.12).toFixed(2)})`);
+      aura.addColorStop(1, "rgba(168, 85, 247, 0)");
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(x, centerY, radius * 1.9, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Rotating outer ring
+      ctx.save();
+      ctx.translate(x, centerY);
+      ctx.rotate(this.elapsedTime * 1.4);
+      ctx.strokeStyle = "#22d3ee";
+      ctx.lineWidth = 2.6;
+      ctx.setLineDash([12, 8]);
+      ctx.beginPath();
+      ctx.arc(0, 0, radius, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      // Inner swirling core ring
+      ctx.save();
+      ctx.translate(x, centerY);
+      ctx.rotate(-this.elapsedTime * 2.2);
+      ctx.strokeStyle = "#e879f9";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([8, 6]);
+      ctx.beginPath();
+      ctx.arc(0, 0, radius * 0.68, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      // Core energy disc
+      ctx.fillStyle = `rgba(232, 244, 255, ${(0.22 + pulse * 0.18).toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(x, centerY, radius * 0.42, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Label above portal
+      ctx.font = '700 11px "Cascadia Code", "Consolas", monospace';
+      ctx.fillStyle = "#e8f4ff";
+      ctx.textAlign = "center";
+      ctx.fillText(label, x, centerY - radius - 10);
+
+      ctx.restore();
+    },
+
+    renderTutorialPrompts(ctx, player) {
+      const level = this.getCurrentLevel();
+      if (!ctx || !level || !Array.isArray(level.tutorialPrompts)) return;
+
+      for (const prompt of level.tutorialPrompts) {
+        const dist = player ? Math.hypot(player.x - prompt.x, player.y - prompt.y) : 999;
+        const focus = Math.max(0, Math.min(1, 1 - (dist - 90) / 240));
+        const alpha = 0.28 + focus * 0.68;
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.font = '700 10px "Cascadia Code", "Consolas", monospace';
+        ctx.textAlign = "center";
+        ctx.fillStyle = prompt.color || "#22d3ee";
+        ctx.fillText(prompt.title, prompt.x, prompt.y);
+
+        ctx.font = '500 10px "Segoe UI", system-ui, sans-serif';
+        ctx.fillStyle = "#e2e8f0";
+        ctx.fillText(prompt.text, prompt.x, prompt.y + 13);
+        ctx.restore();
+      }
+    },
+
+    checkGoalReached(player) {
+      const level = this.getCurrentLevel();
+      if (!player || !level || !level.goal) return false;
+      const { x, y, radius = 34 } = level.goal;
+      const portalCenterY = y - radius - 8;
+      const playerCenterY = player.y - (player.height * (player.scale || 1)) * 0.5;
+      return Math.hypot(player.x - x, playerCenterY - portalCenterY) <= radius + 16;
     }
   };
 

@@ -88,6 +88,8 @@
       if (game.state === "ready" && (event.key === "Enter" || event.key === " ")) {
         event.preventDefault();
         enterLab();
+      } else if (game.state === "active" && event.key.toLowerCase() === "r") {
+        game.resetLevel();
       }
     });
   }
