@@ -52,6 +52,9 @@
 
     setState(nextState) {
       this.state = nextState;
+      if (this.player && typeof this.player.setActive === "function") {
+        this.player.setActive(nextState === "active");
+      }
     }
 
     startLoop() {

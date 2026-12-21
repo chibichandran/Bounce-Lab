@@ -1,7 +1,7 @@
 /**
- * Bounce Lab — Player Character & Sprite System (Phase 03)
- * Futuristic energy-powered laboratory droid ("VOLT-09") with a modular
- * Canvas 2D sprite renderer, consistent proportions, and state-driven animations.
+ * Bounce Lab — Player Character, Movement & Controls (Phase 03 + Phase 04)
+ * Futuristic energy-powered laboratory droid ("VOLT-09") with responsive
+ * platformer controls, smooth acceleration/deceleration, and state-driven animations.
  */
 (function (root) {
   "use strict";
@@ -10,10 +10,83 @@
 
   const ANIMATION_STATES = Object.freeze({
     IDLE: "idle",
+    RUN: "run",
     JUMP: "jump",
     FALL: "fall",
     BOUNCE: "bounce"
   });
+
+  class InputController {
+    constructor() {
+      this.keys = {
+        left: false,
+        right: false,
+        jump: false
+      };
+      this.jumpPressed = false;
+      this.boundKeyDown = this.onKeyDown.bind(this);
+      this.boundKeyUp = this.onKeyUp.bind(this);
+      this.boundBlur = this.reset.bind(this);
+      this.attached = false;
+    }
+
+    attach() {
+      if (this.attached) return;
+      window.addEventListener("keydown", this.boundKeyDown);
+      window.addEventListener("keyup", this.boundKeyUp);
+      window.addEventListener("blur", this.boundBlur);
+      this.attached = true;
+    }
+
+    detach() {
+      if (!this.attached) return;
+      window.removeEventListener("keydown", this.boundKeyDown);
+      window.removeEventListener("keyup", this.boundKeyUp);
+      window.removeEventListener("blur", this.boundBlur);
+      this.attached = false;
+    }
+
+    reset() {
+      this.keys.left = false;
+      this.keys.right = false;
+      this.keys.jump = false;
+      this.jumpPressed = false;
+    }
+
+    onKeyDown(event) {
+      const code = event.code;
+      if (code === "ArrowLeft" || code === "KeyA") {
+        this.keys.left = true;
+      } else if (code === "ArrowRight" || code === "KeyD") {
+        this.keys.right = true;
+      } else if (code === "Space" || code === "ArrowUp" || code === "KeyW") {
+        if (!this.keys.jump) {
+          this.jumpPressed = true;
+        }
+        this.keys.jump = true;
+        if (BounceLab.instance && BounceLab.instance.state === "active") {
+          event.preventDefault();
+        }
+      }
+    }
+
+    onKeyUp(event) {
+      const code = event.code;
+      if (code === "ArrowLeft" || code === "KeyA") {
+        this.keys.left = false;
+      } else if (code === "ArrowRight" || code === "KeyD") {
+        this.keys.right = false;
+      } else if (code === "Space" || code === "ArrowUp" || code === "KeyW") {
+        this.keys.jump = false;
+      }
+    }
+
+    consumeJumpPress() {
+      const pressed = this.jumpPressed;
+      this.jumpPressed = false;
+      return pressed;
+    }
+  }
 
   class Player {
     constructor(config = {}) {
@@ -27,11 +100,27 @@
       this.scale = config.scale ?? 1;
       this.facing = config.facing ?? 1; // 1 = right, -1 = left
 
-      // Prepared physics properties (used in Phase 04)
+      // World boundaries
+      this.bounds = {
+        minX: config.minX ?? 24,
+        maxX: config.maxX ?? 1256,
+        groundY: config.groundY ?? 624
+      };
+
+      // Movement & jump tuning
       this.vx = 0;
       this.vy = 0;
+      this.maxSpeed = config.maxSpeed ?? 360;
+      this.groundAccel = config.groundAccel ?? 2400;
+      this.groundDecel = config.groundDecel ?? 2200;
+      this.airAccel = config.airAccel ?? 1650;
+      this.airDecel = config.airDecel ?? 650;
+      this.gravity = config.gravity ?? 1650;
+      this.jumpVelocity = config.jumpVelocity ?? -640;
+
       this.grounded = true;
       this.active = false;
+      this.input = new InputController();
 
       // Animation state machine
       this.animState = ANIMATION_STATES.IDLE;
@@ -56,16 +145,30 @@
     }
 
     init() {
-      this.active = true;
+      this.active = false;
       this.animState = ANIMATION_STATES.IDLE;
       this.elapsedTime = 0;
       this.stateTime = 0;
+      this.input.attach();
       return true;
+    }
+
+    setActive(isActive) {
+      this.active = Boolean(isActive);
+      if (!this.active) {
+        this.input.reset();
+      }
     }
 
     setPosition(x, y) {
       this.x = x;
       this.y = y;
+    }
+
+    setBounds(minX, maxX, groundY) {
+      this.bounds.minX = minX;
+      this.bounds.maxX = maxX;
+      this.bounds.groundY = groundY;
     }
 
     setAnimationState(nextState) {
@@ -104,6 +207,12 @@
         this.blinkTimer = 0;
       }
 
+      if (this.active) {
+        this.updateMovement(dt);
+      }
+
+      this.syncAnimationState();
+
       // Update orbiting energy motes
       for (const mote of this.energyMotes) {
         mote.angle += mote.speed * dt;
@@ -112,15 +221,101 @@
       this.updatePose();
     }
 
+    updateMovement(dt) {
+      const moveDir = (this.input.keys.right ? 1 : 0) - (this.input.keys.left ? 1 : 0);
+      const accel = this.grounded ? this.groundAccel : this.airAccel;
+      const decel = this.grounded ? this.groundDecel : this.airDecel;
+
+      if (moveDir !== 0) {
+        this.facing = moveDir;
+        // Extra responsiveness when reversing direction
+        const reversing = this.vx !== 0 && Math.sign(this.vx) !== moveDir;
+        const stepAccel = reversing ? accel * 1.65 : accel;
+        this.vx += moveDir * stepAccel * dt;
+        this.vx = Math.max(-this.maxSpeed, Math.min(this.maxSpeed, this.vx));
+      } else {
+        // Smooth deceleration to a clean stop
+        const decelAmount = decel * dt;
+        if (Math.abs(this.vx) <= decelAmount) {
+          this.vx = 0;
+        } else {
+          this.vx -= Math.sign(this.vx) * decelAmount;
+        }
+      }
+
+      // Jump trigger when grounded
+      if (this.input.consumeJumpPress() && this.grounded) {
+        this.vy = this.jumpVelocity;
+        this.grounded = false;
+      }
+
+      // Apply gravity while airborne
+      if (!this.grounded) {
+        this.vy += this.gravity * dt;
+      }
+
+      // Integrate position
+      this.x += this.vx * dt;
+      this.y += this.vy * dt;
+
+      // Clamp to horizontal chamber boundaries
+      const halfW = (this.width * this.scale) * 0.5;
+      const minBound = this.bounds.minX + halfW;
+      const maxBound = this.bounds.maxX - halfW;
+
+      if (this.x < minBound) {
+        this.x = minBound;
+        this.vx = 0;
+      } else if (this.x > maxBound) {
+        this.x = maxBound;
+        this.vx = 0;
+      }
+
+      // Ground plane contact
+      if (this.y >= this.bounds.groundY) {
+        this.y = this.bounds.groundY;
+        this.vy = 0;
+        this.grounded = true;
+      }
+    }
+
+    syncAnimationState() {
+      if (!this.grounded) {
+        if (this.vy < 0) {
+          this.setAnimationState(ANIMATION_STATES.JUMP);
+        } else {
+          this.setAnimationState(ANIMATION_STATES.FALL);
+        }
+        return;
+      }
+
+      if (Math.abs(this.vx) >= 12) {
+        this.setAnimationState(ANIMATION_STATES.RUN);
+      } else {
+        this.setAnimationState(ANIMATION_STATES.IDLE);
+      }
+    }
+
     updatePose() {
       const t = this.elapsedTime;
+      const speedRatio = Math.min(1, Math.abs(this.vx) / this.maxSpeed);
 
       switch (this.animState) {
+        case ANIMATION_STATES.RUN: {
+          this.pose.bobY = Math.sin(t * 14) * 2.5 - 2;
+          this.pose.squashX = 1 + Math.sin(t * 14) * 0.03;
+          this.pose.squashY = 1 - Math.sin(t * 14) * 0.03;
+          this.pose.tilt = 0.09 * speedRatio;
+          this.pose.armOffsetY = Math.sin(t * 14 + Math.PI * 0.5) * 4.5;
+          this.pose.thrusterIntensity = 0.85 + Math.sin(t * 18) * 0.15;
+          this.pose.corePulse = 0.75 + Math.sin(t * 8) * 0.2;
+          break;
+        }
         case ANIMATION_STATES.JUMP: {
           this.pose.bobY = -4;
           this.pose.squashX = 0.92;
           this.pose.squashY = 1.09;
-          this.pose.tilt = 0.04 * this.facing;
+          this.pose.tilt = 0.04;
           this.pose.armOffsetY = -5;
           this.pose.thrusterIntensity = 1.0;
           this.pose.corePulse = 0.85 + Math.sin(t * 10) * 0.15;
@@ -130,7 +325,7 @@
           this.pose.bobY = 0;
           this.pose.squashX = 0.95;
           this.pose.squashY = 1.05;
-          this.pose.tilt = -0.04 * this.facing;
+          this.pose.tilt = -0.04;
           this.pose.armOffsetY = -8;
           this.pose.thrusterIntensity = 0.35;
           this.pose.corePulse = 0.5 + Math.sin(t * 6) * 0.15;
@@ -185,12 +380,14 @@
     }
 
     drawFloorShadow(ctx) {
-      const hoverLift = Math.max(0, -this.pose.bobY);
-      const shadowRadiusX = (26 - hoverLift * 0.6) * this.scale;
-      const shadowAlpha = Math.max(0.18, 0.42 - hoverLift * 0.02);
+      const groundY = this.bounds.groundY;
+      const heightAboveGround = Math.max(0, groundY - this.y);
+      const hoverLift = Math.max(0, -this.pose.bobY) + heightAboveGround * 0.18;
+      const shadowRadiusX = Math.max(10, (26 - hoverLift * 0.45) * this.scale);
+      const shadowAlpha = Math.max(0.1, 0.42 - hoverLift * 0.008);
 
       ctx.save();
-      ctx.translate(this.x, this.y + 2);
+      ctx.translate(this.x, groundY + 2);
       ctx.scale(1, 0.28);
 
       const shadowGrad = ctx.createRadialGradient(0, 0, 2, 0, 0, shadowRadiusX);
@@ -244,7 +441,6 @@
 
     drawLowerChassis(ctx) {
       ctx.save();
-      // Magnetic repulsor boots / base
       for (const offsetX of [-9, 9]) {
         ctx.fillStyle = "#0f172a";
         ctx.strokeStyle = "rgba(56, 189, 248, 0.65)";
@@ -254,12 +450,10 @@
         ctx.fill();
         ctx.stroke();
 
-        // Glowing thruster nozzle ring
         ctx.fillStyle = "#22d3ee";
         ctx.fillRect(offsetX - 4, -12.5, 8, 2);
       }
 
-      // Pelvis / waist joint
       ctx.fillStyle = "#1e293b";
       ctx.strokeStyle = "rgba(148, 163, 184, 0.45)";
       ctx.lineWidth = 1.2;
@@ -273,7 +467,6 @@
     drawTorsoAndCore(ctx) {
       ctx.save();
 
-      // Main armored torso
       const torsoGrad = ctx.createLinearGradient(-18, -50, 18, -24);
       torsoGrad.addColorStop(0, "#1e293b");
       torsoGrad.addColorStop(0.55, "#0f172a");
@@ -287,11 +480,9 @@
       ctx.fill();
       ctx.stroke();
 
-      // Subtle shoulder trim
       ctx.fillStyle = "rgba(34, 211, 238, 0.25)";
       ctx.fillRect(-13, -47, 26, 2.5);
 
-      // Central energy core glow
       const coreY = -36.5;
       const pulse = this.pose.corePulse;
       const glowRadius = 11 + pulse * 5;
@@ -306,7 +497,6 @@
       ctx.arc(0, coreY, glowRadius, 0, Math.PI * 2);
       ctx.fill();
 
-      // Core containment ring
       ctx.strokeStyle = "#38bdf8";
       ctx.lineWidth = 1.5;
       ctx.beginPath();
@@ -324,11 +514,9 @@
     drawHeadAndVisor(ctx) {
       ctx.save();
 
-      // Neck connector
       ctx.fillStyle = "#334155";
       ctx.fillRect(-5, -53, 10, 5);
 
-      // Antenna crest
       ctx.strokeStyle = "#38bdf8";
       ctx.lineWidth = 1.6;
       ctx.beginPath();
@@ -341,7 +529,6 @@
       ctx.arc(0, -81.5, 2.5, 0, Math.PI * 2);
       ctx.fill();
 
-      // Helmet shell
       const headGrad = ctx.createLinearGradient(-15, -74, 15, -52);
       headGrad.addColorStop(0, "#334155");
       headGrad.addColorStop(0.5, "#1e293b");
@@ -355,7 +542,6 @@
       ctx.fill();
       ctx.stroke();
 
-      // Dark glass visor
       ctx.fillStyle = "#040814";
       ctx.strokeStyle = "rgba(168, 85, 247, 0.45)";
       ctx.lineWidth = 1;
@@ -364,7 +550,6 @@
       ctx.fill();
       ctx.stroke();
 
-      // Glowing LED eyes
       const eyeHeight = this.isBlinking ? 1.2 : 4.5;
       const eyeY = this.isBlinking ? -63.5 : -65.2;
       ctx.fillStyle = "#22d3ee";
@@ -398,7 +583,6 @@
       ctx.fill();
       ctx.stroke();
 
-      // Energy emitter tip
       ctx.fillStyle = "#22d3ee";
       ctx.beginPath();
       ctx.arc(x + 3.5, y + 14, 1.8, 0, Math.PI * 2);
@@ -408,5 +592,6 @@
   }
 
   BounceLab.ANIMATION_STATES = ANIMATION_STATES;
+  BounceLab.InputController = InputController;
   BounceLab.Player = Player;
 })(window);
