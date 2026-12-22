@@ -84,6 +84,34 @@
             </div>
           </div>
         </div>
+
+        <!-- Level Complete Overlay -->
+        <div class="overlay is-hidden" id="completeOverlay" role="dialog" aria-labelledby="completeTitle">
+          <div class="overlay-card complete-card">
+            <div class="eyebrow">SECTOR 01 CLEARED</div>
+            <h2 class="complete-title" id="completeTitle">LEVEL COMPLETE</h2>
+            <p class="complete-level-name" id="completeLevelName">CALIBRATION CHAMBER</p>
+
+            <div class="complete-stats">
+              <div class="stat-box">
+                <span class="stat-label">COMPLETION TIME</span>
+                <span class="stat-value" id="completeTime">0.00s</span>
+              </div>
+            </div>
+
+            <div class="complete-actions">
+              <button class="btn-primary" id="replayButton" type="button">
+                <span class="btn-label">REPLAY LEVEL</span>
+              </button>
+              <button class="btn-secondary" id="menuButton" type="button">
+                <span class="btn-label">MAIN MENU</span>
+              </button>
+              <button class="btn-secondary" id="continueButton" type="button" disabled title="Next sector not yet implemented">
+                <span class="btn-label">CONTINUE</span>
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 

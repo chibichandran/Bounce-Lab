@@ -17,6 +17,11 @@
     const loaderPercent = document.getElementById("loaderPercent");
     const hudStatus = document.getElementById("hudStatus");
     const resolutionLabel = document.getElementById("resolutionLabel");
+    const completeOverlay = document.getElementById("completeOverlay");
+    const completeLevelName = document.getElementById("completeLevelName");
+    const completeTime = document.getElementById("completeTime");
+    const replayButton = document.getElementById("replayButton");
+    const menuButton = document.getElementById("menuButton");
 
     if (!canvas) {
       console.error("Bounce Lab: #gameCanvas element not found.");
@@ -75,13 +80,41 @@
 
     const enterLab = () => {
       if (game.state !== "ready") return;
+      if (completeOverlay) completeOverlay.classList.add("is-hidden");
       game.setState("active");
       if (startOverlay) startOverlay.classList.add("is-hidden");
       if (hudStatus) hudStatus.textContent = "ONLINE";
     };
 
+    const replayLevel = () => {
+      if (completeOverlay) completeOverlay.classList.add("is-hidden");
+      game.setState("active");
+      if (hudStatus) hudStatus.textContent = "ONLINE";
+    };
+
+    const returnToMainMenu = () => {
+      if (completeOverlay) completeOverlay.classList.add("is-hidden");
+      game.resetLevel();
+      game.setState("ready");
+      if (startOverlay) startOverlay.classList.remove("is-hidden");
+      if (hudStatus) hudStatus.textContent = "READY";
+    };
+
+    game.onLevelComplete = ({ levelName, time }) => {
+      if (completeLevelName) completeLevelName.textContent = levelName.toUpperCase();
+      if (completeTime) completeTime.textContent = `${time.toFixed(2)}s`;
+      if (completeOverlay) completeOverlay.classList.remove("is-hidden");
+      if (hudStatus) hudStatus.textContent = "COMPLETE";
+    };
+
     if (startButton) {
       startButton.addEventListener("click", enterLab);
+    }
+    if (replayButton) {
+      replayButton.addEventListener("click", replayLevel);
+    }
+    if (menuButton) {
+      menuButton.addEventListener("click", returnToMainMenu);
     }
 
     window.addEventListener("keydown", (event) => {
@@ -89,7 +122,7 @@
         event.preventDefault();
         enterLab();
       } else if (game.state === "active" && event.key.toLowerCase() === "r") {
-        game.resetLevel();
+        replayLevel();
       }
     });
   }

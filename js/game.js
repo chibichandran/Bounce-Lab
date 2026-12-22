@@ -54,6 +54,7 @@
       this.levelTimer = 0;
       this.introTimer = 2.8;
       this.levelComplete = false;
+      this.completionParticles = [];
       if (this.state === "active") {
         this.player.setActive(true);
       }
@@ -114,6 +115,47 @@
         this.player.setActive(false);
         this.player.vx = 0;
         this.player.vy = 0;
+        this.spawnCompletionParticles();
+        if (typeof this.onLevelComplete === "function") {
+          this.onLevelComplete({
+            levelName: (this.levels.getCurrentLevel() || {}).name || "Calibration Chamber",
+            time: this.levelTimer
+          });
+        }
+      }
+
+      if (this.completionParticles.length > 0) {
+        for (let i = this.completionParticles.length - 1; i >= 0; i -= 1) {
+          const p = this.completionParticles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.life -= dt;
+          if (p.life <= 0) {
+            this.completionParticles.splice(i, 1);
+          }
+        }
+      }
+    }
+
+    spawnCompletionParticles() {
+      const level = this.levels.getCurrentLevel();
+      const goal = level && level.goal ? level.goal : { x: 1135, y: 260, radius: 34 };
+      const cx = goal.x;
+      const cy = goal.y - (goal.radius || 34) - 8;
+      const colors = ["#22d3ee", "#60a5fa", "#e879f9", "#e8f4ff"];
+      for (let i = 0; i < 28; i += 1) {
+        const angle = (Math.PI * 2 * i) / 28 + Math.random() * 0.2;
+        const speed = 70 + Math.random() * 140;
+        this.completionParticles.push({
+          x: cx,
+          y: cy,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          radius: 2 + Math.random() * 2.5,
+          color: colors[i % colors.length],
+          life: 0.7 + Math.random() * 0.5,
+          maxLife: 1.2
+        });
       }
     }
 
@@ -184,36 +226,14 @@
           ctx.restore();
         }
 
-        // Level complete overlay
-        if (this.levelComplete) {
+        // Completion burst particles
+        for (const p of this.completionParticles) {
           ctx.save();
-          ctx.fillStyle = "rgba(4, 7, 19, 0.68)";
-          ctx.fillRect(0, 0, w, h);
-
-          ctx.fillStyle = "rgba(9, 14, 32, 0.92)";
-          ctx.strokeStyle = "rgba(34, 211, 238, 0.75)";
-          ctx.lineWidth = 2;
+          ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+          ctx.fillStyle = p.color;
           ctx.beginPath();
-          ctx.roundRect(w * 0.5 - 240, h * 0.5 - 92, 480, 184, 16);
+          ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
           ctx.fill();
-          ctx.stroke();
-
-          ctx.font = '700 12px "Cascadia Code", "Consolas", monospace';
-          ctx.fillStyle = "#22d3ee";
-          ctx.textAlign = "center";
-          ctx.fillText("SECTOR 01 COMPLETE", w * 0.5, h * 0.5 - 42);
-
-          ctx.font = '800 28px "Segoe UI", system-ui, sans-serif';
-          ctx.fillStyle = "#e8f4ff";
-          ctx.fillText("CALIBRATION CHAMBER", w * 0.5, h * 0.5 - 6);
-
-          ctx.font = '600 15px "Cascadia Code", "Consolas", monospace';
-          ctx.fillStyle = "#a855f7";
-          ctx.fillText(`COMPLETION TIME: ${this.levelTimer.toFixed(2)}s`, w * 0.5, h * 0.5 + 30);
-
-          ctx.font = '500 12px "Cascadia Code", "Consolas", monospace';
-          ctx.fillStyle = "rgba(226, 232, 240, 0.75)";
-          ctx.fillText("Press R to replay Calibration Chamber", w * 0.5, h * 0.5 + 64);
           ctx.restore();
         }
       }
