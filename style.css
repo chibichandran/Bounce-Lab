@@ -562,6 +562,133 @@ body {
   flex-wrap: wrap;
 }
 
+/* Main Menu Navigation & Sub-Overlays */
+.menu-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.menu-sub-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  max-width: 480px;
+}
+
+.menu-sub-actions .btn-secondary {
+  min-width: 112px;
+  padding: 9px 14px;
+  font-size: 0.72rem;
+}
+
+.wide-card {
+  max-width: 680px;
+}
+
+.level-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+  margin: 18px 0 22px;
+}
+
+.level-card {
+  padding: 16px;
+  border-radius: 12px;
+  background: rgba(5, 8, 20, 0.78);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.level-card-tag {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.18em;
+  color: var(--neon-purple);
+}
+
+.level-card-title {
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: #e8f4ff;
+}
+
+.level-card-desc {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+.level-status {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.14em;
+  color: var(--neon-cyan);
+  margin: 4px 0;
+}
+
+.btn-sm {
+  min-width: 120px;
+  padding: 9px 18px;
+  font-size: 0.78rem;
+}
+
+.info-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+  margin: 18px 0 22px;
+  text-align: left;
+}
+
+.info-item {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(5, 8, 20, 0.72);
+  border: 1px solid rgba(168, 85, 247, 0.3);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.info-item strong {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.14em;
+  color: var(--neon-cyan);
+}
+
+.info-item span {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.settings-list {
+  margin: 18px 0 22px;
+}
+
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: rgba(5, 8, 20, 0.72);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  font-size: 0.86rem;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
 .overlay-footer {
   margin-top: 24px;
   display: flex;

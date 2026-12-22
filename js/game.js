@@ -24,6 +24,7 @@
       this.physics = BounceLab.Physics;
       this.levels = BounceLab.Levels;
       this.hazards = BounceLab.Hazards;
+      this.showTutorialPrompts = true;
       this.player = new BounceLab.Player({
         x: this.logicalWidth * 0.5,
         y: this.logicalHeight - 96
@@ -274,7 +275,7 @@
       }
 
       // Render contextual tutorial prompts
-      if (this.state === "active" && !this.levelComplete) {
+      if (this.state === "active" && !this.levelComplete && this.showTutorialPrompts) {
         this.levels.renderTutorialPrompts(ctx, this.player);
       }
 

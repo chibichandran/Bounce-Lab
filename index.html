@@ -74,18 +74,99 @@
               </div>
             </div>
 
-            <button class="btn-primary" id="startButton" type="button" disabled>
-              <span class="btn-glow" aria-hidden="true"></span>
-              <span class="btn-label">ENTER LAB</span>
-            </button>
+            <div class="menu-actions">
+              <button class="btn-primary" id="startButton" type="button" disabled>
+                <span class="btn-glow" aria-hidden="true"></span>
+                <span class="btn-label">PLAY</span>
+              </button>
+              <div class="menu-sub-actions">
+                <button class="btn-secondary" id="levelSelectButton" type="button">LEVEL SELECT</button>
+                <button class="btn-secondary" id="howToPlayButton" type="button">HOW TO PLAY</button>
+                <button class="btn-secondary" id="settingsButton" type="button">SETTINGS</button>
+                <button class="btn-secondary" id="creditsButton" type="button">CREDITS</button>
+              </div>
+            </div>
 
             <div class="overlay-footer">
               <span>HTML5 CANVAS</span>
               <span class="dot-sep" aria-hidden="true"></span>
               <span>MODULAR ES6</span>
               <span class="dot-sep" aria-hidden="true"></span>
-              <span>READY FOR PHASE 02</span>
+              <span>BOUNCE LAB G0030</span>
             </div>
+          </div>
+        </div>
+
+        <!-- Level Select Overlay -->
+        <div class="overlay is-hidden" id="levelSelectOverlay" role="dialog" aria-labelledby="levelSelectTitle">
+          <div class="overlay-card wide-card">
+            <div class="eyebrow">SECTOR REGISTRY</div>
+            <h2 class="complete-title" id="levelSelectTitle">LEVEL SELECT</h2>
+            <div class="level-grid">
+              <div class="level-card" id="cardLevel1">
+                <div class="level-card-tag">LEVEL 01</div>
+                <h3 class="level-card-title">CALIBRATION CHAMBER</h3>
+                <p class="level-card-desc">Master movement, jumping, and the three bounce-pad strengths.</p>
+                <span class="level-status" id="statusLevel1">NOT COMPLETED</span>
+                <button class="btn-primary btn-sm" id="playLevel1Button" type="button">PLAY</button>
+              </div>
+              <div class="level-card" id="cardLevel2">
+                <div class="level-card-tag">LEVEL 02</div>
+                <h3 class="level-card-title">PULSE REACTOR</h3>
+                <p class="level-card-desc">Dodge moving hazards, timed platforms, and ascend the core.</p>
+                <span class="level-status" id="statusLevel2">LOCKED</span>
+                <button class="btn-primary btn-sm" id="playLevel2Button" type="button" disabled>PLAY</button>
+              </div>
+            </div>
+            <button class="btn-secondary" id="levelSelectBackButton" type="button">BACK</button>
+          </div>
+        </div>
+
+        <!-- How To Play Overlay -->
+        <div class="overlay is-hidden" id="howToPlayOverlay" role="dialog" aria-labelledby="howToPlayTitle">
+          <div class="overlay-card wide-card">
+            <div class="eyebrow">FIELD MANUAL</div>
+            <h2 class="complete-title" id="howToPlayTitle">HOW TO PLAY</h2>
+            <div class="info-grid">
+              <div class="info-item"><strong>MOVE</strong><span>A / D or ← / →</span></div>
+              <div class="info-item"><strong>JUMP</strong><span>SPACE / W / ↑</span></div>
+              <div class="info-item"><strong>PAUSE / RESUME</strong><span>P or ESC</span></div>
+              <div class="info-item"><strong>RESTART</strong><span>R</span></div>
+              <div class="info-item"><strong>STANDARD PAD</strong><span>Balanced bounce (+15 pts)</span></div>
+              <div class="info-item"><strong>POWER PAD</strong><span>Stronger launch (+25 pts)</span></div>
+              <div class="info-item"><strong>ENERGY PAD</strong><span>Highest bounce (+40 pts)</span></div>
+              <div class="info-item"><strong>EXIT PORTAL</strong><span>Complete sector (+250 pts)</span></div>
+            </div>
+            <button class="btn-secondary" id="howToPlayBackButton" type="button">BACK</button>
+          </div>
+        </div>
+
+        <!-- Settings Overlay -->
+        <div class="overlay is-hidden" id="settingsOverlay" role="dialog" aria-labelledby="settingsTitle">
+          <div class="overlay-card">
+            <div class="eyebrow">SYSTEM PREFERENCES</div>
+            <h2 class="complete-title" id="settingsTitle">SETTINGS</h2>
+            <div class="settings-list">
+              <label class="setting-row">
+                <span>Show In-Game Tutorial Prompts</span>
+                <input type="checkbox" id="toggleTutorials" checked />
+              </label>
+            </div>
+            <button class="btn-secondary" id="settingsBackButton" type="button">BACK</button>
+          </div>
+        </div>
+
+        <!-- Credits Overlay -->
+        <div class="overlay is-hidden" id="creditsOverlay" role="dialog" aria-labelledby="creditsTitle">
+          <div class="overlay-card">
+            <div class="eyebrow">PROJECT INFORMATION</div>
+            <h2 class="complete-title" id="creditsTitle">CREDITS</h2>
+            <p class="complete-level-name">BOUNCE LAB — G0030</p>
+            <p class="hero-subtitle">
+              Built with HTML5 Canvas, CSS, and modular Vanilla JavaScript.
+              Precision kinetic platforming inside a futuristic neon laboratory.
+            </p>
+            <button class="btn-secondary" id="creditsBackButton" type="button">BACK</button>
           </div>
         </div>
 

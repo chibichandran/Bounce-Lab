@@ -23,6 +23,23 @@
     const resumeButton = document.getElementById("resumeButton");
     const pauseRestartButton = document.getElementById("pauseRestartButton");
     const pauseMenuButton = document.getElementById("pauseMenuButton");
+    const levelSelectButton = document.getElementById("levelSelectButton");
+    const howToPlayButton = document.getElementById("howToPlayButton");
+    const settingsButton = document.getElementById("settingsButton");
+    const creditsButton = document.getElementById("creditsButton");
+    const levelSelectOverlay = document.getElementById("levelSelectOverlay");
+    const howToPlayOverlay = document.getElementById("howToPlayOverlay");
+    const settingsOverlay = document.getElementById("settingsOverlay");
+    const creditsOverlay = document.getElementById("creditsOverlay");
+    const levelSelectBackButton = document.getElementById("levelSelectBackButton");
+    const howToPlayBackButton = document.getElementById("howToPlayBackButton");
+    const settingsBackButton = document.getElementById("settingsBackButton");
+    const creditsBackButton = document.getElementById("creditsBackButton");
+    const playLevel1Button = document.getElementById("playLevel1Button");
+    const playLevel2Button = document.getElementById("playLevel2Button");
+    const statusLevel1 = document.getElementById("statusLevel1");
+    const statusLevel2 = document.getElementById("statusLevel2");
+    const toggleTutorials = document.getElementById("toggleTutorials");
     const resolutionLabel = document.getElementById("resolutionLabel");
     const completeOverlay = document.getElementById("completeOverlay");
     const completeLevelName = document.getElementById("completeLevelName");
@@ -182,6 +199,68 @@
     if (resumeButton) resumeButton.addEventListener("click", () => game.togglePause());
     if (pauseRestartButton) pauseRestartButton.addEventListener("click", replayLevel);
     if (pauseMenuButton) pauseMenuButton.addEventListener("click", returnToMainMenu);
+
+    const openSubOverlay = (overlay) => {
+      if (startOverlay) startOverlay.classList.add("is-hidden");
+      if (overlay) overlay.classList.remove("is-hidden");
+    };
+
+    const closeSubOverlay = (overlay) => {
+      if (overlay) overlay.classList.add("is-hidden");
+      if (startOverlay) startOverlay.classList.remove("is-hidden");
+    };
+
+    const refreshLevelSelect = () => {
+      const l1Done = Boolean(game.levelResults && game.levelResults["sector-01"]);
+      const l2Done = Boolean(game.levelResults && game.levelResults["sector-02"]);
+      if (statusLevel1) {
+        statusLevel1.textContent = l1Done ? `COMPLETED (${game.levelResults["sector-01"].rating})` : "NOT COMPLETED";
+      }
+      if (statusLevel2) {
+        statusLevel2.textContent = l2Done
+          ? `COMPLETED (${game.levelResults["sector-02"].rating})`
+          : l1Done
+            ? "UNLOCKED"
+            : "LOCKED";
+      }
+      if (playLevel2Button) playLevel2Button.disabled = !l1Done;
+    };
+
+    const launchLevel = (index) => {
+      game.levels.setLevel(index);
+      if (levelSelectOverlay) levelSelectOverlay.classList.add("is-hidden");
+      if (startOverlay) startOverlay.classList.add("is-hidden");
+      game.setState("active");
+      updateSectorHud();
+      if (pauseButton) {
+        pauseButton.disabled = false;
+        pauseButton.textContent = "PAUSE";
+      }
+      if (hudStatus) hudStatus.textContent = "ONLINE";
+    };
+
+    if (levelSelectButton) {
+      levelSelectButton.addEventListener("click", () => {
+        refreshLevelSelect();
+        openSubOverlay(levelSelectOverlay);
+      });
+    }
+    if (howToPlayButton) howToPlayButton.addEventListener("click", () => openSubOverlay(howToPlayOverlay));
+    if (settingsButton) settingsButton.addEventListener("click", () => openSubOverlay(settingsOverlay));
+    if (creditsButton) creditsButton.addEventListener("click", () => openSubOverlay(creditsOverlay));
+
+    if (levelSelectBackButton) levelSelectBackButton.addEventListener("click", () => closeSubOverlay(levelSelectOverlay));
+    if (howToPlayBackButton) howToPlayBackButton.addEventListener("click", () => closeSubOverlay(howToPlayOverlay));
+    if (settingsBackButton) settingsBackButton.addEventListener("click", () => closeSubOverlay(settingsOverlay));
+    if (creditsBackButton) creditsBackButton.addEventListener("click", () => closeSubOverlay(creditsOverlay));
+
+    if (playLevel1Button) playLevel1Button.addEventListener("click", () => launchLevel(0));
+    if (playLevel2Button) playLevel2Button.addEventListener("click", () => launchLevel(1));
+    if (toggleTutorials) {
+      toggleTutorials.addEventListener("change", () => {
+        game.showTutorialPrompts = toggleTutorials.checked;
+      });
+    }
 
     window.addEventListener("keydown", (event) => {
       if (game.state === "ready" && (event.key === "Enter" || event.key === " ")) {
