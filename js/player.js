@@ -124,6 +124,13 @@
       this.grounded = true;
       this.coyoteTimer = 0;
       this.jumpBufferTimer = 0;
+      this.skinId = "neon-blue";
+      try {
+        const savedSkin = root.localStorage.getItem("bounceLabPlayerSkin");
+        if (savedSkin) this.skinId = savedSkin;
+      } catch (_err) {
+        // Ignore storage errors
+      }
       this.active = false;
       this.input = new InputController();
 
@@ -167,6 +174,21 @@
       if (!this.active) {
         this.input.reset();
       }
+    }
+
+    setSkin(skinId) {
+      if (!BounceLab.PLAYER_SKINS || !BounceLab.PLAYER_SKINS[skinId]) return;
+      this.skinId = skinId;
+      try {
+        root.localStorage.setItem("bounceLabPlayerSkin", skinId);
+      } catch (_err) {
+        // Ignore storage errors
+      }
+    }
+
+    getSkin() {
+      const skins = BounceLab.PLAYER_SKINS || {};
+      return skins[this.skinId] || { id: "neon-blue", name: "Neon Blue", primary: "#22d3ee", secondary: "#60a5fa" };
     }
 
     setPosition(x, y) {
@@ -789,5 +811,13 @@
 
   BounceLab.ANIMATION_STATES = ANIMATION_STATES;
   BounceLab.InputController = InputController;
+  const PLAYER_SKINS = Object.freeze({
+    "neon-blue": { id: "neon-blue", name: "Neon Blue", primary: "#22d3ee", secondary: "#60a5fa" },
+    "reactor-purple": { id: "reactor-purple", name: "Reactor Purple", primary: "#c084fc", secondary: "#a855f7" },
+    "cyber-gold": { id: "cyber-gold", name: "Cyber Gold", primary: "#facc15", secondary: "#fb923c" },
+    plasma: { id: "plasma", name: "Plasma", primary: "#f43f5e", secondary: "#e879f9" }
+  });
+
+  BounceLab.PLAYER_SKINS = PLAYER_SKINS;
   BounceLab.Player = Player;
 })(window);

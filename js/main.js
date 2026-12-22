@@ -30,6 +30,10 @@
     const achievementsOverlay = document.getElementById("achievementsOverlay");
     const achievementsGrid = document.getElementById("achievementsGrid");
     const achievementsBackButton = document.getElementById("achievementsBackButton");
+    const skinsButton = document.getElementById("skinsButton");
+    const skinsOverlay = document.getElementById("skinsOverlay");
+    const skinsGrid = document.getElementById("skinsGrid");
+    const skinsBackButton = document.getElementById("skinsBackButton");
     const creditsButton = document.getElementById("creditsButton");
     const levelSelectOverlay = document.getElementById("levelSelectOverlay");
     const howToPlayOverlay = document.getElementById("howToPlayOverlay");
@@ -266,6 +270,37 @@
     }
     if (achievementsBackButton) {
       achievementsBackButton.addEventListener("click", () => closeSubOverlay(achievementsOverlay));
+    }
+
+    const renderSkinsGrid = () => {
+      if (!skinsGrid || !BounceLab.PLAYER_SKINS) return;
+      const activeId = game.player.skinId || "neon-blue";
+      skinsGrid.innerHTML = Object.values(BounceLab.PLAYER_SKINS)
+        .map((skin) => {
+          const isSelected = skin.id === activeId;
+          return `<button type="button" class="info-item" data-skin="${skin.id}" style="cursor:pointer;border-color:${isSelected ? skin.primary : "rgba(168,85,247,0.3)"};align-items:center;text-align:center;">
+            <span style="width:28px;height:28px;border-radius:50%;background:radial-gradient(circle,${skin.primary},${skin.secondary});box-shadow:0 0 14px ${skin.primary};margin-bottom:4px;"></span>
+            <strong style="color:${skin.primary}">${skin.name.toUpperCase()}</strong>
+            <span>${isSelected ? "SELECTED" : "CLICK TO EQUIP"}</span>
+          </button>`;
+        })
+        .join("");
+      skinsGrid.querySelectorAll("[data-skin]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          game.player.setSkin(btn.getAttribute("data-skin"));
+          renderSkinsGrid();
+        });
+      });
+    };
+
+    if (skinsButton) {
+      skinsButton.addEventListener("click", () => {
+        renderSkinsGrid();
+        openSubOverlay(skinsOverlay);
+      });
+    }
+    if (skinsBackButton) {
+      skinsBackButton.addEventListener("click", () => closeSubOverlay(skinsOverlay));
     }
     if (creditsButton) creditsButton.addEventListener("click", () => openSubOverlay(creditsOverlay));
 

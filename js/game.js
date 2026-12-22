@@ -238,13 +238,14 @@
         this.trailTimer += dt;
         if (this.trailTimer >= 0.04 && this.completionParticles.length < 140) {
           this.trailTimer = 0;
+          const skin = this.player.getSkin ? this.player.getSkin() : { primary: "#22d3ee", secondary: "#e879f9" };
           this.completionParticles.push({
             x: this.player.x + (Math.random() - 0.5) * 10,
             y: this.player.y - 12,
             vx: (Math.random() - 0.5) * 18,
             vy: 15 + Math.random() * 25,
             radius: 2 + Math.random() * 1.5,
-            color: this.player.vy < -600 ? "#e879f9" : "#22d3ee",
+            color: this.player.vy < -600 ? skin.secondary : skin.primary,
             life: 0.28,
             maxLife: 0.28
           });
@@ -425,7 +426,17 @@
         this.levels.renderTutorialPrompts(ctx, this.player);
       }
 
-      // Render player character above pads and background
+      // Render subtle skin aura ring and player character
+      const skin = this.player.getSkin ? this.player.getSkin() : { primary: "#22d3ee", secondary: "#60a5fa" };
+      ctx.save();
+      ctx.strokeStyle = skin.primary;
+      ctx.globalAlpha = 0.45;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(this.player.x, this.player.y - 36, 30, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
       this.player.render(ctx);
 
       // Active/paused HUD readout inside canvas
