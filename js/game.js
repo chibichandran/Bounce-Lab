@@ -67,7 +67,43 @@
       this.bounceCount += 1;
       const pts = padType === "energy" ? 40 : padType === "power" ? 25 : 15;
       this.score += pts;
+      if (padType === "energy") {
+        this.triggerShake(6, 0.2);
+      } else if (padType === "power") {
+        this.triggerShake(3.5, 0.14);
+      }
+      this.spawnBounceParticles(padType);
       if (BounceLab.Audio) BounceLab.Audio.playBounce(padType);
+    }
+
+    triggerShake(intensity, duration) {
+      this.shakeIntensity = Math.max(this.shakeIntensity, intensity);
+      this.shakeTime = Math.max(this.shakeTime, duration);
+    }
+
+    spawnBounceParticles(padType) {
+      if (this.completionParticles.length >= 140) return;
+      const count = padType === "energy" ? 16 : padType === "power" ? 10 : 6;
+      const colors =
+        padType === "energy"
+          ? ["#60a5fa", "#a855f7", "#e879f9"]
+          : padType === "power"
+            ? ["#22d3ee", "#60a5fa"]
+            : ["#93c5fd", "#22d3ee"];
+      for (let i = 0; i < count; i += 1) {
+        const angle = -Math.PI * (0.15 + Math.random() * 0.7);
+        const speed = 80 + Math.random() * 140;
+        this.completionParticles.push({
+          x: this.player.x + (Math.random() - 0.5) * 24,
+          y: this.player.y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          radius: 1.8 + Math.random() * 2.2,
+          color: colors[i % colors.length],
+          life: 0.35 + Math.random() * 0.25,
+          maxLife: 0.6
+        });
+      }
     }
 
     recordLanding() {
@@ -92,6 +128,9 @@
       this.levelComplete = false;
       this.completionParticles = [];
       this.hazardHitFlash = 0;
+      this.shakeTime = 0;
+      this.shakeIntensity = 0;
+      this.trailTimer = 0;
       if (this.hazards && typeof this.hazards.reset === "function") {
         this.hazards.reset();
       }
@@ -168,6 +207,27 @@
       }
       if (this.hazardHitFlash > 0) {
         this.hazardHitFlash = Math.max(0, this.hazardHitFlash - dt * 2.5);
+      }
+      if (this.shakeTime > 0) {
+        this.shakeTime = Math.max(0, this.shakeTime - dt);
+        if (this.shakeTime === 0) this.shakeIntensity = 0;
+      }
+
+      if (this.state === "active" && !this.levelComplete && !this.player.grounded) {
+        this.trailTimer += dt;
+        if (this.trailTimer >= 0.04 && this.completionParticles.length < 140) {
+          this.trailTimer = 0;
+          this.completionParticles.push({
+            x: this.player.x + (Math.random() - 0.5) * 10,
+            y: this.player.y - 12,
+            vx: (Math.random() - 0.5) * 18,
+            vy: 15 + Math.random() * 25,
+            radius: 2 + Math.random() * 1.5,
+            color: this.player.vy < -600 ? "#e879f9" : "#22d3ee",
+            life: 0.28,
+            maxLife: 0.28
+          });
+        }
       }
 
       this.player.update(dt);
@@ -259,6 +319,13 @@
       const ctx = this.ctx;
       const w = this.logicalWidth;
       const h = this.height || this.logicalHeight;
+
+      ctx.save();
+      if (this.shakeTime > 0 && this.shakeIntensity > 0) {
+        const sx = (Math.random() - 0.5) * 2 * this.shakeIntensity;
+        const sy = (Math.random() - 0.5) * 2 * this.shakeIntensity;
+        ctx.translate(sx, sy);
+      }
 
       // Render layered futuristic laboratory environment
       const currentLevel = this.levels.getCurrentLevel();
@@ -355,6 +422,7 @@
           ctx.restore();
         }
       }
+      ctx.restore();
     }
 
     renderArenaBounds(ctx) {
