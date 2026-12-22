@@ -689,6 +689,26 @@ body {
   cursor: pointer;
 }
 
+.setting-row select {
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: #0b1224;
+  color: var(--text-primary);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+}
+
+body.high-contrast {
+  --text-primary: #ffffff;
+  --text-secondary: #e2e8f0;
+  --border-subtle: rgba(255, 255, 255, 0.7);
+}
+
+body.large-text {
+  font-size: 112%;
+}
+
 .overlay-footer {
   margin-top: 24px;
   display: flex;

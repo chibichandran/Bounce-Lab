@@ -25,6 +25,9 @@
       this.levels = BounceLab.Levels;
       this.hazards = BounceLab.Hazards;
       this.showTutorialPrompts = true;
+      this.difficulty = "normal";
+      this.reducedShake = false;
+      this.reducedEffects = false;
       this.player = new BounceLab.Player({
         x: this.logicalWidth * 0.5,
         y: this.logicalHeight - 96
@@ -78,12 +81,13 @@
     }
 
     triggerShake(intensity, duration) {
+      if (this.reducedShake) return;
       this.shakeIntensity = Math.max(this.shakeIntensity, intensity);
       this.shakeTime = Math.max(this.shakeTime, duration);
     }
 
     spawnBounceParticles(padType) {
-      if (this.completionParticles.length >= 140) return;
+      if (this.reducedEffects || this.completionParticles.length >= 140) return;
       const count = padType === "energy" ? 16 : padType === "power" ? 10 : 6;
       const colors =
         padType === "energy"
@@ -234,7 +238,7 @@
         if (this.shakeTime === 0) this.shakeIntensity = 0;
       }
 
-      if (this.state === "active" && !this.levelComplete && !this.player.grounded) {
+      if (!this.reducedEffects && this.state === "active" && !this.levelComplete && !this.player.grounded) {
         this.trailTimer += dt;
         if (this.trailTimer >= 0.04 && this.completionParticles.length < 140) {
           this.trailTimer = 0;

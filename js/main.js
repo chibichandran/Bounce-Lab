@@ -325,6 +325,78 @@
       });
     }
 
+    // Accessibility & Gameplay Options (Phase 25)
+    const A11Y_KEY = "bounceLabAccessibility";
+    const difficultySelect = document.getElementById("difficultySelect");
+    const toggleReducedShake = document.getElementById("toggleReducedShake");
+    const toggleReducedEffects = document.getElementById("toggleReducedEffects");
+    const toggleHighContrast = document.getElementById("toggleHighContrast");
+    const textSizeSelect = document.getElementById("textSizeSelect");
+
+    let a11y = {
+      difficulty: "normal",
+      reducedShake: false,
+      reducedEffects: false,
+      highContrast: false,
+      textSize: "normal"
+    };
+    try {
+      const saved = window.localStorage.getItem(A11Y_KEY);
+      if (saved) a11y = { ...a11y, ...JSON.parse(saved) };
+    } catch (_err) {
+      // Ignore storage errors
+    }
+
+    const applyA11y = () => {
+      game.difficulty = a11y.difficulty;
+      game.reducedShake = Boolean(a11y.reducedShake);
+      game.reducedEffects = Boolean(a11y.reducedEffects);
+      document.body.classList.toggle("high-contrast", Boolean(a11y.highContrast));
+      document.body.classList.toggle("large-text", a11y.textSize === "large");
+      try {
+        window.localStorage.setItem(A11Y_KEY, JSON.stringify(a11y));
+      } catch (_err) {
+        // Ignore storage errors
+      }
+    };
+
+    if (difficultySelect) {
+      difficultySelect.value = a11y.difficulty;
+      difficultySelect.addEventListener("change", () => {
+        a11y.difficulty = difficultySelect.value;
+        applyA11y();
+      });
+    }
+    if (toggleReducedShake) {
+      toggleReducedShake.checked = Boolean(a11y.reducedShake);
+      toggleReducedShake.addEventListener("change", () => {
+        a11y.reducedShake = toggleReducedShake.checked;
+        applyA11y();
+      });
+    }
+    if (toggleReducedEffects) {
+      toggleReducedEffects.checked = Boolean(a11y.reducedEffects);
+      toggleReducedEffects.addEventListener("change", () => {
+        a11y.reducedEffects = toggleReducedEffects.checked;
+        applyA11y();
+      });
+    }
+    if (toggleHighContrast) {
+      toggleHighContrast.checked = Boolean(a11y.highContrast);
+      toggleHighContrast.addEventListener("change", () => {
+        a11y.highContrast = toggleHighContrast.checked;
+        applyA11y();
+      });
+    }
+    if (textSizeSelect) {
+      textSizeSelect.value = a11y.textSize;
+      textSizeSelect.addEventListener("change", () => {
+        a11y.textSize = textSizeSelect.value;
+        applyA11y();
+      });
+    }
+    applyA11y();
+
     // Audio Manager & Settings wiring (Phase 17)
     const audio = BounceLab.Audio;
     if (audio) {
