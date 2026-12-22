@@ -95,30 +95,34 @@
     });
     updateResolutionReadout();
 
-    // Smooth initial loading progression
-    let progress = 0;
-    const statusStages = [
-      { at: 20, label: "CALIBRATING CANVAS..." },
-      { at: 55, label: "LINKING CORE MODULES..." },
-      { at: 85, label: "PREPARING LAB CHAMBER..." },
-      { at: 100, label: "SYSTEMS ONLINE" }
+    // Smooth initial loading progression verifying real modules
+    const requiredModules = [
+      { name: "AUDIO CORE", ref: BounceLab.Audio },
+      { name: "PHYSICS ENGINE", ref: BounceLab.Physics },
+      { name: "PLAYER SYSTEM", ref: BounceLab.Player },
+      { name: "LEVEL REGISTRY", ref: BounceLab.Levels },
+      { name: "HAZARD MODULE", ref: BounceLab.Hazards },
+      { name: "ENVIRONMENT", ref: BounceLab.Environment },
+      { name: "ACHIEVEMENTS", ref: BounceLab.Achievements },
+      { name: "GAME ENGINE", ref: BounceLab.Game }
     ];
-
+    let modIdx = 0;
     const loaderTimer = window.setInterval(() => {
-      progress = Math.min(100, progress + 12 + Math.floor(Math.random() * 14));
-      if (loaderFill) loaderFill.style.width = `${progress}%`;
-      if (loaderPercent) loaderPercent.textContent = `${progress}%`;
-
-      const stage = statusStages.find((s) => progress <= s.at) || statusStages[statusStages.length - 1];
-      if (loaderText) loaderText.textContent = stage.label;
-
-      if (progress >= 100) {
+      if (modIdx < requiredModules.length) {
+        const mod = requiredModules[modIdx];
+        modIdx += 1;
+        const pct = Math.round((modIdx / requiredModules.length) * 100);
+        if (loaderFill) loaderFill.style.width = `${pct}%`;
+        if (loaderPercent) loaderPercent.textContent = `${pct}%`;
+        if (loaderText) loaderText.textContent = mod.ref ? `LOADED ${mod.name}...` : `SKIPPING ${mod.name}...`;
+      } else {
         window.clearInterval(loaderTimer);
+        if (loaderText) loaderText.textContent = "SYSTEMS ONLINE";
         game.setState("ready");
         if (hudStatus) hudStatus.textContent = "READY";
         if (startButton) startButton.disabled = false;
       }
-    }, 90);
+    }, 65);
 
     const updateSectorHud = () => {
       if (!hudSector) return;
