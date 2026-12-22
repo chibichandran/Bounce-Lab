@@ -217,6 +217,30 @@ body {
   background: rgba(142, 164, 200, 0.25);
 }
 
+.hud-btn {
+  padding: 4px 12px;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--neon-cyan);
+  background: rgba(34, 211, 238, 0.1);
+  border: 1px solid rgba(34, 211, 238, 0.42);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, opacity 0.2s ease;
+}
+
+.hud-btn:hover:not(:disabled) {
+  background: rgba(34, 211, 238, 0.22);
+  border-color: var(--neon-cyan);
+}
+
+.hud-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
 /* Responsive Stage */
 .stage-wrapper {
   flex: 1;

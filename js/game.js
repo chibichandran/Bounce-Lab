@@ -114,6 +114,20 @@
       }
     }
 
+    togglePause() {
+      if (this.levelComplete) return;
+      if (this.state === "active") {
+        this.state = "paused";
+        this.player.setActive(false);
+      } else if (this.state === "paused") {
+        this.state = "active";
+        this.player.setActive(true);
+      }
+      if (typeof this.onPauseChange === "function") {
+        this.onPauseChange(this.state === "paused");
+      }
+    }
+
     startLoop() {
       if (this.rafId !== null) return;
       this.lastTimestamp = performance.now();
@@ -128,6 +142,10 @@
     }
 
     update(dt) {
+      if (this.state === "paused") {
+        return;
+      }
+
       this.elapsedTime += dt;
 
       this.environment.update(dt);
@@ -263,8 +281,8 @@
       // Render player character above pads and background
       this.player.render(ctx);
 
-      // Active-stage HUD readout inside canvas
-      if (this.state === "active") {
+      // Active/paused HUD readout inside canvas
+      if (this.state === "active" || this.state === "paused") {
         const level = this.levels.getCurrentLevel();
         ctx.save();
         ctx.font = '600 13px "Cascadia Code", "Consolas", monospace';
@@ -278,7 +296,11 @@
         ctx.font = '600 12px "Cascadia Code", "Consolas", monospace';
         ctx.fillStyle = "rgba(34, 211, 238, 0.9)";
         ctx.textAlign = "left";
-        ctx.fillText(`SCORE ${String(this.score).padStart(4, "0")}   BOUNCES ${this.bounceCount}`, 38, 32);
+        ctx.fillText(
+          `SCORE ${String(this.score).padStart(4, "0")}   BOUNCES ${this.bounceCount}   LANDINGS ${this.landingCount}`,
+          38,
+          32
+        );
 
         ctx.fillStyle = "rgba(226, 232, 240, 0.85)";
         ctx.textAlign = "right";

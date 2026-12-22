@@ -17,6 +17,12 @@
     const loaderPercent = document.getElementById("loaderPercent");
     const hudStatus = document.getElementById("hudStatus");
     const hudSector = document.getElementById("hudSector");
+    const pauseButton = document.getElementById("pauseButton");
+    const pauseOverlay = document.getElementById("pauseOverlay");
+    const pauseLevelName = document.getElementById("pauseLevelName");
+    const resumeButton = document.getElementById("resumeButton");
+    const pauseRestartButton = document.getElementById("pauseRestartButton");
+    const pauseMenuButton = document.getElementById("pauseMenuButton");
     const resolutionLabel = document.getElementById("resolutionLabel");
     const completeOverlay = document.getElementById("completeOverlay");
     const completeLevelName = document.getElementById("completeLevelName");
@@ -93,35 +99,63 @@
     const enterLab = () => {
       if (game.state !== "ready") return;
       if (completeOverlay) completeOverlay.classList.add("is-hidden");
+      if (pauseOverlay) pauseOverlay.classList.add("is-hidden");
       game.setState("active");
       updateSectorHud();
       if (startOverlay) startOverlay.classList.add("is-hidden");
+      if (pauseButton) {
+        pauseButton.disabled = false;
+        pauseButton.textContent = "PAUSE";
+      }
       if (hudStatus) hudStatus.textContent = "ONLINE";
     };
 
     const replayLevel = () => {
       if (completeOverlay) completeOverlay.classList.add("is-hidden");
+      if (pauseOverlay) pauseOverlay.classList.add("is-hidden");
       game.setState("active");
       updateSectorHud();
+      if (pauseButton) {
+        pauseButton.disabled = false;
+        pauseButton.textContent = "PAUSE";
+      }
       if (hudStatus) hudStatus.textContent = "ONLINE";
     };
 
     const continueToNextLevel = () => {
       if (!game.levels.nextLevel()) return;
       if (completeOverlay) completeOverlay.classList.add("is-hidden");
+      if (pauseOverlay) pauseOverlay.classList.add("is-hidden");
       game.setState("active");
       updateSectorHud();
+      if (pauseButton) {
+        pauseButton.disabled = false;
+        pauseButton.textContent = "PAUSE";
+      }
       if (hudStatus) hudStatus.textContent = "ONLINE";
     };
 
     const returnToMainMenu = () => {
       if (completeOverlay) completeOverlay.classList.add("is-hidden");
+      if (pauseOverlay) pauseOverlay.classList.add("is-hidden");
       game.levels.setLevel(0);
       game.resetLevel();
       game.setState("ready");
       updateSectorHud();
       if (startOverlay) startOverlay.classList.remove("is-hidden");
+      if (pauseButton) {
+        pauseButton.disabled = true;
+        pauseButton.textContent = "PAUSE";
+      }
       if (hudStatus) hudStatus.textContent = "READY";
+    };
+
+    game.onPauseChange = (isPaused) => {
+      const level = game.levels.getCurrentLevel();
+      if (pauseLevelName && level) pauseLevelName.textContent = level.name.toUpperCase();
+      if (pauseOverlay) pauseOverlay.classList.toggle("is-hidden", !isPaused);
+      if (pauseButton) pauseButton.textContent = isPaused ? "RESUME" : "PAUSE";
+      if (hudStatus) hudStatus.textContent = isPaused ? "PAUSED" : "ONLINE";
     };
 
     game.onLevelComplete = ({ levelName, formattedTime, score, bounces, landings, rating, hasNextLevel }) => {
@@ -135,27 +169,29 @@
         continueButton.disabled = !hasNextLevel;
         continueButton.title = hasNextLevel ? "Proceed to next sector" : "All sectors complete";
       }
+      if (pauseButton) pauseButton.disabled = true;
       if (completeOverlay) completeOverlay.classList.remove("is-hidden");
       if (hudStatus) hudStatus.textContent = "COMPLETE";
     };
 
-    if (startButton) {
-      startButton.addEventListener("click", enterLab);
-    }
-    if (replayButton) {
-      replayButton.addEventListener("click", replayLevel);
-    }
-    if (menuButton) {
-      menuButton.addEventListener("click", returnToMainMenu);
-    }
-    if (continueButton) {
-      continueButton.addEventListener("click", continueToNextLevel);
-    }
+    if (startButton) startButton.addEventListener("click", enterLab);
+    if (replayButton) replayButton.addEventListener("click", replayLevel);
+    if (menuButton) menuButton.addEventListener("click", returnToMainMenu);
+    if (continueButton) continueButton.addEventListener("click", continueToNextLevel);
+    if (pauseButton) pauseButton.addEventListener("click", () => game.togglePause());
+    if (resumeButton) resumeButton.addEventListener("click", () => game.togglePause());
+    if (pauseRestartButton) pauseRestartButton.addEventListener("click", replayLevel);
+    if (pauseMenuButton) pauseMenuButton.addEventListener("click", returnToMainMenu);
 
     window.addEventListener("keydown", (event) => {
       if (game.state === "ready" && (event.key === "Enter" || event.key === " ")) {
         event.preventDefault();
         enterLab();
+      } else if (
+        (game.state === "active" || game.state === "paused") &&
+        (event.key.toLowerCase() === "p" || event.key === "Escape")
+      ) {
+        game.togglePause();
       } else if (game.state === "active" && event.key.toLowerCase() === "r") {
         replayLevel();
       }

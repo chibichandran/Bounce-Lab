@@ -32,6 +32,10 @@
           <span class="readout-label">SECTOR</span>
           <span class="readout-value" id="hudSector">01</span>
         </span>
+        <span class="readout-divider" aria-hidden="true"></span>
+        <button class="hud-btn" id="pauseButton" type="button" aria-label="Pause or resume game" disabled>
+          PAUSE
+        </button>
       </div>
     </header>
 
@@ -81,6 +85,27 @@
               <span>MODULAR ES6</span>
               <span class="dot-sep" aria-hidden="true"></span>
               <span>READY FOR PHASE 02</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Pause Overlay -->
+        <div class="overlay is-hidden" id="pauseOverlay" role="dialog" aria-labelledby="pauseTitle">
+          <div class="overlay-card pause-card">
+            <div class="eyebrow">SIMULATION PAUSED</div>
+            <h2 class="complete-title" id="pauseTitle">PAUSED</h2>
+            <p class="complete-level-name" id="pauseLevelName">CALIBRATION CHAMBER</p>
+
+            <div class="complete-actions">
+              <button class="btn-primary" id="resumeButton" type="button">
+                <span class="btn-label">RESUME</span>
+              </button>
+              <button class="btn-secondary" id="pauseRestartButton" type="button">
+                <span class="btn-label">RESTART</span>
+              </button>
+              <button class="btn-secondary" id="pauseMenuButton" type="button">
+                <span class="btn-label">MAIN MENU</span>
+              </button>
             </div>
           </div>
         </div>
