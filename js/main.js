@@ -34,6 +34,11 @@
     const skinsOverlay = document.getElementById("skinsOverlay");
     const skinsGrid = document.getElementById("skinsGrid");
     const skinsBackButton = document.getElementById("skinsBackButton");
+    const statsButton = document.getElementById("statsButton");
+    const statsOverlay = document.getElementById("statsOverlay");
+    const statsGrid = document.getElementById("statsGrid");
+    const resetProgressBtn = document.getElementById("resetProgressBtn");
+    const statsBackButton = document.getElementById("statsBackButton");
     const creditsButton = document.getElementById("creditsButton");
     const levelSelectOverlay = document.getElementById("levelSelectOverlay");
     const howToPlayOverlay = document.getElementById("howToPlayOverlay");
@@ -301,6 +306,40 @@
     }
     if (skinsBackButton) {
       skinsBackButton.addEventListener("click", () => closeSubOverlay(skinsOverlay));
+    }
+
+    const renderStatsGrid = () => {
+      if (!statsGrid) return;
+      const l1 = game.levelResults["sector-01"];
+      const l2 = game.levelResults["sector-02"];
+      const st = game.lifetimeStats || { totalPlaytime: 0, totalBounces: 0, totalCollectibles: 0 };
+      const completedCount = (l1 ? 1 : 0) + (l2 ? 1 : 0);
+      statsGrid.innerHTML = [
+        `<div class="info-item"><strong>LEVELS CLEARED</strong><span>${completedCount} / 2</span></div>`,
+        `<div class="info-item"><strong>TOTAL PLAYTIME</strong><span>${game.formatTime(st.totalPlaytime)}</span></div>`,
+        `<div class="info-item"><strong>TOTAL BOUNCES</strong><span>${st.totalBounces}</span></div>`,
+        `<div class="info-item"><strong>COLLECTIBLES</strong><span>${st.totalCollectibles}</span></div>`,
+        `<div class="info-item"><strong>CALIBRATION BEST</strong><span>${l1 ? `${l1.score} pts (${game.formatTime(l1.time)})` : "—"}</span></div>`,
+        `<div class="info-item"><strong>REACTOR BEST</strong><span>${l2 ? `${l2.score} pts (${game.formatTime(l2.time)})` : "—"}</span></div>`
+      ].join("");
+    };
+
+    if (statsButton) {
+      statsButton.addEventListener("click", () => {
+        renderStatsGrid();
+        openSubOverlay(statsOverlay);
+      });
+    }
+    if (statsBackButton) {
+      statsBackButton.addEventListener("click", () => closeSubOverlay(statsOverlay));
+    }
+    if (resetProgressBtn) {
+      resetProgressBtn.addEventListener("click", () => {
+        if (window.confirm("Reset all saved Bounce Lab level progress and statistics?")) {
+          game.resetProgress();
+          renderStatsGrid();
+        }
+      });
     }
     if (creditsButton) creditsButton.addEventListener("click", () => openSubOverlay(creditsOverlay));
 

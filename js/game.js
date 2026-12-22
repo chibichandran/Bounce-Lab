@@ -46,10 +46,59 @@
       this.player.onBounce = (padType) => this.recordBounce(padType);
       this.player.onLand = () => this.recordLanding();
       this.levelResults = {};
+      this.lifetimeStats = { totalPlaytime: 0, totalBounces: 0, totalCollectibles: 0 };
+      this.loadProgress();
       this.resetLevel();
       this.resize();
       this.startLoop();
       return true;
+    }
+
+    loadProgress() {
+      try {
+        const raw = root.localStorage.getItem("bounceLabProgress");
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        if (data && typeof data === "object") {
+          if (data.levelResults && typeof data.levelResults === "object") {
+            this.levelResults = data.levelResults;
+          }
+          if (data.lifetimeStats && typeof data.lifetimeStats === "object") {
+            this.lifetimeStats = {
+              totalPlaytime: Number(data.lifetimeStats.totalPlaytime) || 0,
+              totalBounces: Number(data.lifetimeStats.totalBounces) || 0,
+              totalCollectibles: Number(data.lifetimeStats.totalCollectibles) || 0
+            };
+          }
+        }
+      } catch (_err) {
+        this.levelResults = {};
+        this.lifetimeStats = { totalPlaytime: 0, totalBounces: 0, totalCollectibles: 0 };
+      }
+    }
+
+    saveProgress() {
+      try {
+        root.localStorage.setItem(
+          "bounceLabProgress",
+          JSON.stringify({
+            levelResults: this.levelResults,
+            lifetimeStats: this.lifetimeStats
+          })
+        );
+      } catch (_err) {
+        // Ignore storage errors
+      }
+    }
+
+    resetProgress() {
+      this.levelResults = {};
+      this.lifetimeStats = { totalPlaytime: 0, totalBounces: 0, totalCollectibles: 0 };
+      try {
+        root.localStorage.removeItem("bounceLabProgress");
+      } catch (_err) {
+        // Ignore storage errors
+      }
     }
 
     formatTime(seconds) {
@@ -68,6 +117,7 @@
     recordBounce(padType) {
       if (this.state !== "active" || this.levelComplete) return;
       this.bounceCount += 1;
+      this.lifetimeStats.totalBounces += 1;
       const pts = padType === "energy" ? 40 : padType === "power" ? 25 : 15;
       this.score += pts;
       if (padType === "energy") {
@@ -263,6 +313,7 @@
         for (const item of picked) {
           this.score += item.points || 50;
           this.collectedCount += 1;
+          this.lifetimeStats.totalCollectibles += 1;
           if (this.collectedCount >= 3 && BounceLab.Achievements) {
             BounceLab.Achievements.unlock("crystal_hunter");
           }
@@ -331,13 +382,16 @@
         const level = this.levels.getCurrentLevel();
         const levelId = level ? level.id : `level-${this.levels.currentIndex}`;
         const rating = this.getRating(this.levelTimer, this.score);
+        const prev = this.levelResults[levelId];
+        this.lifetimeStats.totalPlaytime += this.levelTimer;
         this.levelResults[levelId] = {
-          score: this.score,
-          time: this.levelTimer,
+          score: prev ? Math.max(prev.score || 0, this.score) : this.score,
+          time: prev ? Math.min(prev.time || Infinity, this.levelTimer) : this.levelTimer,
           bounces: this.bounceCount,
           landings: this.landingCount,
-          rating
+          rating: prev && prev.rating === "GOLD" ? "GOLD" : rating
         };
+        this.saveProgress();
         this.spawnCompletionParticles();
         if (BounceLab.Achievements) {
           if (levelId === "sector-02") BounceLab.Achievements.unlock("reactor_master");

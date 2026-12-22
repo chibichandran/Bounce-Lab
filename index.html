@@ -85,6 +85,7 @@
                 <button class="btn-secondary" id="settingsButton" type="button">SETTINGS</button>
                 <button class="btn-secondary" id="achievementsButton" type="button">ACHIEVEMENTS</button>
                 <button class="btn-secondary" id="skinsButton" type="button">SKINS</button>
+                <button class="btn-secondary" id="statsButton" type="button">STATS</button>
                 <button class="btn-secondary" id="creditsButton" type="button">CREDITS</button>
               </div>
             </div>
@@ -239,6 +240,19 @@
             <h2 class="complete-title" id="skinsTitle">PLAYER SKINS</h2>
             <div class="info-grid" id="skinsGrid"></div>
             <button class="btn-secondary" id="skinsBackButton" type="button">BACK</button>
+          </div>
+        </div>
+
+        <!-- Player Statistics Overlay (Phase 28) -->
+        <div class="overlay is-hidden" id="statsOverlay" role="dialog" aria-labelledby="statsTitle">
+          <div class="overlay-card wide-card">
+            <div class="eyebrow">LIFETIME RECORD</div>
+            <h2 class="complete-title" id="statsTitle">PLAYER STATISTICS</h2>
+            <div class="info-grid" id="statsGrid"></div>
+            <div class="complete-actions">
+              <button class="btn-secondary" id="resetProgressBtn" type="button">RESET PROGRESS</button>
+              <button class="btn-primary btn-sm" id="statsBackButton" type="button">BACK</button>
+            </div>
           </div>
         </div>
 
