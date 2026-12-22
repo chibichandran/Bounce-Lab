@@ -28,6 +28,20 @@
       this.boundKeyUp = this.onKeyUp.bind(this);
       this.boundBlur = this.reset.bind(this);
       this.attached = false;
+      this.defaultBindings = {
+        left: ["ArrowLeft", "KeyA"],
+        right: ["ArrowRight", "KeyD"],
+        jump: ["Space", "ArrowUp", "KeyW"]
+      };
+      this.bindings = { ...this.defaultBindings };
+      this.padPrevJump = false;
+      this.padPrevPause = false;
+      try {
+        const saved = root.localStorage.getItem("bounceLabKeybindings");
+        if (saved) this.bindings = { ...this.defaultBindings, ...JSON.parse(saved) };
+      } catch (_err) {
+        // Ignore storage errors
+      }
     }
 
     attach() {
@@ -53,13 +67,58 @@
       this.jumpPressed = false;
     }
 
+    setBinding(action, code) {
+      if (!this.bindings[action] || !code) return;
+      this.bindings[action] = [code];
+      try {
+        root.localStorage.setItem("bounceLabKeybindings", JSON.stringify(this.bindings));
+      } catch (_err) {
+        // Ignore storage errors
+      }
+    }
+
+    restoreDefaults() {
+      this.bindings = {
+        left: [...this.defaultBindings.left],
+        right: [...this.defaultBindings.right],
+        jump: [...this.defaultBindings.jump]
+      };
+      try {
+        root.localStorage.removeItem("bounceLabKeybindings");
+      } catch (_err) {
+        // Ignore storage errors
+      }
+    }
+
+    pollGamepad() {
+      if (!root.navigator || typeof root.navigator.getGamepads !== "function") return;
+      const pads = root.navigator.getGamepads();
+      const pad = Array.from(pads || []).find(Boolean);
+      if (!pad) return;
+      const axisX = pad.axes && pad.axes.length > 0 ? pad.axes[0] : 0;
+      const dpadLeft = Boolean(pad.buttons && pad.buttons[14] && pad.buttons[14].pressed);
+      const dpadRight = Boolean(pad.buttons && pad.buttons[15] && pad.buttons[15].pressed);
+      this.keys.left = dpadLeft || axisX < -0.35 || this.keys.left;
+      this.keys.right = dpadRight || axisX > 0.35 || this.keys.right;
+      const jumpDown = Boolean(pad.buttons && pad.buttons[0] && pad.buttons[0].pressed);
+      if (jumpDown && !this.padPrevJump) {
+        this.jumpPressed = true;
+      }
+      this.padPrevJump = jumpDown;
+      const pauseDown = Boolean(pad.buttons && pad.buttons[9] && pad.buttons[9].pressed);
+      if (pauseDown && !this.padPrevPause && BounceLab.instance) {
+        BounceLab.instance.togglePause();
+      }
+      this.padPrevPause = pauseDown;
+    }
+
     onKeyDown(event) {
       const code = event.code;
-      if (code === "ArrowLeft" || code === "KeyA") {
+      if (this.bindings.left.includes(code)) {
         this.keys.left = true;
-      } else if (code === "ArrowRight" || code === "KeyD") {
+      } else if (this.bindings.right.includes(code)) {
         this.keys.right = true;
-      } else if (code === "Space" || code === "ArrowUp" || code === "KeyW") {
+      } else if (this.bindings.jump.includes(code)) {
         if (!this.keys.jump) {
           this.jumpPressed = true;
         }
@@ -72,11 +131,11 @@
 
     onKeyUp(event) {
       const code = event.code;
-      if (code === "ArrowLeft" || code === "KeyA") {
+      if (this.bindings.left.includes(code)) {
         this.keys.left = false;
-      } else if (code === "ArrowRight" || code === "KeyD") {
+      } else if (this.bindings.right.includes(code)) {
         this.keys.right = false;
-      } else if (code === "Space" || code === "ArrowUp" || code === "KeyW") {
+      } else if (this.bindings.jump.includes(code)) {
         this.keys.jump = false;
       }
     }
@@ -242,6 +301,9 @@
       }
 
       if (this.active) {
+        if (this.input && typeof this.input.pollGamepad === "function") {
+          this.input.pollGamepad();
+        }
         this.updateMovement(dt);
       }
 

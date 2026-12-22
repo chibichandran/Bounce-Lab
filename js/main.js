@@ -397,6 +397,53 @@
     }
     applyA11y();
 
+    // Custom Controls & Gamepad Status (Phase 26)
+    const bindLeftBtn = document.getElementById("bindLeftBtn");
+    const bindRightBtn = document.getElementById("bindRightBtn");
+    const bindJumpBtn = document.getElementById("bindJumpBtn");
+    const resetControlsBtn = document.getElementById("resetControlsBtn");
+    const gamepadStatus = document.getElementById("gamepadStatus");
+    let listeningAction = null;
+
+    const refreshControlLabels = () => {
+      const b = game.player.input.bindings;
+      if (bindLeftBtn) bindLeftBtn.textContent = `LEFT: ${b.left[0]}`;
+      if (bindRightBtn) bindRightBtn.textContent = `RIGHT: ${b.right[0]}`;
+      if (bindJumpBtn) bindJumpBtn.textContent = `JUMP: ${b.jump[0]}`;
+    };
+
+    const startRebind = (action, btn) => {
+      listeningAction = action;
+      if (btn) btn.textContent = "PRESS KEY...";
+    };
+
+    if (bindLeftBtn) bindLeftBtn.addEventListener("click", () => startRebind("left", bindLeftBtn));
+    if (bindRightBtn) bindRightBtn.addEventListener("click", () => startRebind("right", bindRightBtn));
+    if (bindJumpBtn) bindJumpBtn.addEventListener("click", () => startRebind("jump", bindJumpBtn));
+    if (resetControlsBtn) {
+      resetControlsBtn.addEventListener("click", () => {
+        listeningAction = null;
+        game.player.input.restoreDefaults();
+        refreshControlLabels();
+      });
+    }
+    window.addEventListener("keydown", (event) => {
+      if (!listeningAction) return;
+      event.preventDefault();
+      event.stopPropagation();
+      game.player.input.setBinding(listeningAction, event.code);
+      listeningAction = null;
+      refreshControlLabels();
+    }, true);
+    refreshControlLabels();
+
+    window.addEventListener("gamepadconnected", (e) => {
+      if (gamepadStatus) gamepadStatus.textContent = `CONNECTED: ${e.gamepad.id.slice(0, 18)}`;
+    });
+    window.addEventListener("gamepaddisconnected", () => {
+      if (gamepadStatus) gamepadStatus.textContent = "NOT CONNECTED";
+    });
+
     // Audio Manager & Settings wiring (Phase 17)
     const audio = BounceLab.Audio;
     if (audio) {
