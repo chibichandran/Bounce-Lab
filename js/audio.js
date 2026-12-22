@@ -169,6 +169,17 @@
       this.playTone(220, 0.28, "sawtooth", 0.22, this.sfxGain, 75);
     },
 
+    playCollect(type) {
+      if (!this.unlock()) return;
+      if (type === "token") {
+        this.playTone(660, 0.16, "triangle", 0.2, this.sfxGain, 1180);
+      } else if (type === "core") {
+        this.playTone(520, 0.14, "sine", 0.18, this.sfxGain, 880);
+      } else {
+        this.playTone(460, 0.11, "sine", 0.16, this.sfxGain, 740);
+      }
+    },
+
     playClick() {
       if (!this.unlock()) return;
       this.playTone(580, 0.055, "sine", 0.1, this.sfxGain, 760);

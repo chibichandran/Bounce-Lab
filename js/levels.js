@@ -106,6 +106,12 @@
             height: 16,
             activation: 0
           }
+        ],
+        collectibles: [
+          { id: "c1-1", type: "crystal", x: 205, y: 460, points: 50, collected: false },
+          { id: "c1-2", type: "crystal", x: 480, y: 360, points: 50, collected: false },
+          { id: "c1-3", type: "core", x: 750, y: 270, points: 100, collected: false },
+          { id: "c1-token", type: "token", x: 590, y: 168, points: 250, collected: false }
         ]
       },
       {
@@ -220,6 +226,12 @@
             state: "idle",
             currentRadius: 0
           }
+        ],
+        collectibles: [
+          { id: "c2-1", type: "crystal", x: 135, y: 470, points: 50, collected: false },
+          { id: "c2-2", type: "crystal", x: 380, y: 370, points: 50, collected: false },
+          { id: "c2-3", type: "core", x: 597, y: 275, points: 100, collected: false },
+          { id: "c2-token", type: "token", x: 797, y: 196, points: 250, collected: false }
         ]
       }
     ],
@@ -267,6 +279,94 @@
     getHazards() {
       const level = this.getCurrentLevel();
       return level && Array.isArray(level.hazards) ? level.hazards : [];
+    },
+
+    getCollectibles() {
+      const level = this.getCurrentLevel();
+      return level && Array.isArray(level.collectibles) ? level.collectibles : [];
+    },
+
+    resetCollectibles() {
+      for (const item of this.getCollectibles()) {
+        item.collected = false;
+      }
+    },
+
+    renderCollectibles(ctx) {
+      const items = this.getCollectibles();
+      if (!ctx || items.length === 0) return;
+      for (const item of items) {
+        if (item.collected) continue;
+        const bob = Math.sin(this.elapsedTime * 3.8 + item.x * 0.03) * 5;
+        const y = item.y + bob;
+        ctx.save();
+        ctx.translate(item.x, y);
+        if (item.type === "token") {
+          ctx.fillStyle = "rgba(250, 204, 21, 0.25)";
+          ctx.beginPath();
+          ctx.arc(0, 0, 20, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.rotate(this.elapsedTime * 1.8);
+          ctx.fillStyle = "#facc15";
+          ctx.strokeStyle = "#fef9c3";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          for (let i = 0; i < 6; i += 1) {
+            const a = (Math.PI / 3) * i;
+            const px = Math.cos(a) * 11;
+            const py = Math.sin(a) * 11;
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        } else if (item.type === "core") {
+          ctx.fillStyle = "rgba(168, 85, 247, 0.28)";
+          ctx.beginPath();
+          ctx.arc(0, 0, 17, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#c084fc";
+          ctx.strokeStyle = "#f3e8ff";
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.arc(0, 0, 8.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = "rgba(34, 211, 238, 0.24)";
+          ctx.beginPath();
+          ctx.arc(0, 0, 15, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#22d3ee";
+          ctx.strokeStyle = "#e0f2fe";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(0, -10);
+          ctx.lineTo(7, 0);
+          ctx.lineTo(0, 10);
+          ctx.lineTo(-7, 0);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+    },
+
+    checkCollectiblePickup(player) {
+      if (!player) return [];
+      const items = this.getCollectibles();
+      const picked = [];
+      const pCenterY = player.y - (player.height * (player.scale || 1)) * 0.5;
+      for (const item of items) {
+        if (item.collected) continue;
+        if (Math.hypot(player.x - item.x, pCenterY - item.y) <= 32) {
+          item.collected = true;
+          picked.push(item);
+        }
+      }
+      return picked;
     },
 
     update(dt) {

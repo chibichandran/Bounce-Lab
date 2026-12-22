@@ -134,6 +134,9 @@
       if (this.hazards && typeof this.hazards.reset === "function") {
         this.hazards.reset();
       }
+      if (this.levels && typeof this.levels.resetCollectibles === "function") {
+        this.levels.resetCollectibles();
+      }
       if (this.state === "active") {
         this.player.setActive(true);
       }
@@ -231,6 +234,28 @@
       }
 
       this.player.update(dt);
+
+      if (this.state === "active" && !this.levelComplete && this.levels.checkCollectiblePickup) {
+        const picked = this.levels.checkCollectiblePickup(this.player);
+        for (const item of picked) {
+          this.score += item.points || 50;
+          if (BounceLab.Audio) BounceLab.Audio.playCollect(item.type);
+          const color = item.type === "token" ? "#facc15" : item.type === "core" ? "#c084fc" : "#22d3ee";
+          for (let i = 0; i < 10 && this.completionParticles.length < 140; i += 1) {
+            const a = (Math.PI * 2 * i) / 10;
+            this.completionParticles.push({
+              x: item.x,
+              y: item.y,
+              vx: Math.cos(a) * 90,
+              vy: Math.sin(a) * 90,
+              radius: 2.2,
+              color,
+              life: 0.4,
+              maxLife: 0.4
+            });
+          }
+        }
+      }
 
       if (
         this.state === "active" &&
@@ -335,6 +360,7 @@
       this.levels.renderSpawnMarker(ctx);
       this.levels.renderPlatforms(ctx);
       this.levels.renderBouncePads(ctx);
+      this.levels.renderCollectibles(ctx);
       this.levels.renderGoalPortal(ctx);
 
       // Render subtle glowing containment boundaries
