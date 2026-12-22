@@ -73,6 +73,7 @@
         this.triggerShake(3.5, 0.14);
       }
       this.spawnBounceParticles(padType);
+      if (BounceLab.Achievements) BounceLab.Achievements.unlock("first_bounce");
       if (BounceLab.Audio) BounceLab.Audio.playBounce(padType);
     }
 
@@ -110,6 +111,9 @@
       if (this.state !== "active" || this.levelComplete) return;
       this.landingCount += 1;
       this.score += 10;
+      if (this.landingCount >= 5 && BounceLab.Achievements) {
+        BounceLab.Achievements.unlock("perfect_landing");
+      }
       if (BounceLab.Audio) BounceLab.Audio.playLand();
     }
 
@@ -133,6 +137,9 @@
       this.trailTimer = 0;
       this.activeCheckpoint = null;
       this.checkpointNoticeTimer = 0;
+      this.collectedCount = 0;
+      this.achievementNotice = null;
+      this.achievementNoticeTimer = 0;
       if (this.hazards && typeof this.hazards.reset === "function") {
         this.hazards.reset();
       }
@@ -219,6 +226,9 @@
       if (this.checkpointNoticeTimer > 0) {
         this.checkpointNoticeTimer = Math.max(0, this.checkpointNoticeTimer - dt);
       }
+      if (this.achievementNoticeTimer > 0) {
+        this.achievementNoticeTimer = Math.max(0, this.achievementNoticeTimer - dt);
+      }
       if (this.shakeTime > 0) {
         this.shakeTime = Math.max(0, this.shakeTime - dt);
         if (this.shakeTime === 0) this.shakeIntensity = 0;
@@ -247,6 +257,10 @@
         const picked = this.levels.checkCollectiblePickup(this.player);
         for (const item of picked) {
           this.score += item.points || 50;
+          this.collectedCount += 1;
+          if (this.collectedCount >= 3 && BounceLab.Achievements) {
+            BounceLab.Achievements.unlock("crystal_hunter");
+          }
           if (BounceLab.Audio) BounceLab.Audio.playCollect(item.type);
           const color = item.type === "token" ? "#facc15" : item.type === "core" ? "#c084fc" : "#22d3ee";
           for (let i = 0; i < 10 && this.completionParticles.length < 140; i += 1) {
@@ -274,6 +288,7 @@
         if (cp) {
           this.activeCheckpoint = cp;
           this.checkpointNoticeTimer = 1.8;
+          if (BounceLab.Achievements) BounceLab.Achievements.unlock("hazard_survivor");
           if (BounceLab.Audio) BounceLab.Audio.playCheckpoint();
         }
       }
@@ -319,6 +334,10 @@
           rating
         };
         this.spawnCompletionParticles();
+        if (BounceLab.Achievements) {
+          if (levelId === "sector-02") BounceLab.Achievements.unlock("reactor_master");
+          if (this.levelTimer < 25) BounceLab.Achievements.unlock("speed_runner");
+        }
         if (BounceLab.Audio) BounceLab.Audio.playLevelComplete();
         if (typeof this.onLevelComplete === "function") {
           this.onLevelComplete({
@@ -485,6 +504,23 @@
           ctx.fillStyle = "#22d3ee";
           ctx.textAlign = "center";
           ctx.fillText("CHECKPOINT ACTIVATED", w * 0.5, 62);
+          ctx.restore();
+        }
+
+        if (this.achievementNoticeTimer > 0 && this.achievementNotice) {
+          ctx.save();
+          ctx.globalAlpha = Math.min(1, this.achievementNoticeTimer / 0.6);
+          ctx.fillStyle = "rgba(9, 14, 32, 0.9)";
+          ctx.strokeStyle = "#facc15";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.roundRect(w * 0.5 - 165, 76, 330, 36, 8);
+          ctx.fill();
+          ctx.stroke();
+          ctx.font = '700 12px "Cascadia Code", "Consolas", monospace';
+          ctx.fillStyle = "#facc15";
+          ctx.textAlign = "center";
+          ctx.fillText(`${this.achievementNotice.icon} UNLOCKED: ${this.achievementNotice.title.toUpperCase()}`, w * 0.5, 99);
           ctx.restore();
         }
       }

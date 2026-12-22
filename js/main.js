@@ -26,6 +26,10 @@
     const levelSelectButton = document.getElementById("levelSelectButton");
     const howToPlayButton = document.getElementById("howToPlayButton");
     const settingsButton = document.getElementById("settingsButton");
+    const achievementsButton = document.getElementById("achievementsButton");
+    const achievementsOverlay = document.getElementById("achievementsOverlay");
+    const achievementsGrid = document.getElementById("achievementsGrid");
+    const achievementsBackButton = document.getElementById("achievementsBackButton");
     const creditsButton = document.getElementById("creditsButton");
     const levelSelectOverlay = document.getElementById("levelSelectOverlay");
     const howToPlayOverlay = document.getElementById("howToPlayOverlay");
@@ -247,7 +251,31 @@
     }
     if (howToPlayButton) howToPlayButton.addEventListener("click", () => openSubOverlay(howToPlayOverlay));
     if (settingsButton) settingsButton.addEventListener("click", () => openSubOverlay(settingsOverlay));
+    if (achievementsButton) {
+      achievementsButton.addEventListener("click", () => {
+        if (BounceLab.Achievements && achievementsGrid) {
+          achievementsGrid.innerHTML = BounceLab.Achievements.getAll()
+            .map(
+              (a) =>
+                `<div class="info-item" style="opacity:${a.unlocked ? 1 : 0.48}"><strong>${a.icon} ${a.title.toUpperCase()}</strong><span>${a.desc} — ${a.unlocked ? "UNLOCKED" : "LOCKED"}</span></div>`
+            )
+            .join("");
+        }
+        openSubOverlay(achievementsOverlay);
+      });
+    }
+    if (achievementsBackButton) {
+      achievementsBackButton.addEventListener("click", () => closeSubOverlay(achievementsOverlay));
+    }
     if (creditsButton) creditsButton.addEventListener("click", () => openSubOverlay(creditsOverlay));
+
+    if (BounceLab.Achievements) {
+      BounceLab.Achievements.init();
+      BounceLab.Achievements.onUnlock = (def) => {
+        game.achievementNotice = def;
+        game.achievementNoticeTimer = 2.6;
+      };
+    }
 
     if (levelSelectBackButton) levelSelectBackButton.addEventListener("click", () => closeSubOverlay(levelSelectOverlay));
     if (howToPlayBackButton) howToPlayBackButton.addEventListener("click", () => closeSubOverlay(howToPlayOverlay));

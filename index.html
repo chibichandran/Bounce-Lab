@@ -83,6 +83,7 @@
                 <button class="btn-secondary" id="levelSelectButton" type="button">LEVEL SELECT</button>
                 <button class="btn-secondary" id="howToPlayButton" type="button">HOW TO PLAY</button>
                 <button class="btn-secondary" id="settingsButton" type="button">SETTINGS</button>
+                <button class="btn-secondary" id="achievementsButton" type="button">ACHIEVEMENTS</button>
                 <button class="btn-secondary" id="creditsButton" type="button">CREDITS</button>
               </div>
             </div>
@@ -180,6 +181,16 @@
           </div>
         </div>
 
+        <!-- Achievements Overlay -->
+        <div class="overlay is-hidden" id="achievementsOverlay" role="dialog" aria-labelledby="achievementsTitle">
+          <div class="overlay-card wide-card">
+            <div class="eyebrow">BADGE REGISTRY</div>
+            <h2 class="complete-title" id="achievementsTitle">ACHIEVEMENTS</h2>
+            <div class="info-grid" id="achievementsGrid"></div>
+            <button class="btn-secondary" id="achievementsBackButton" type="button">BACK</button>
+          </div>
+        </div>
+
         <!-- Credits Overlay -->
         <div class="overlay is-hidden" id="creditsOverlay" role="dialog" aria-labelledby="creditsTitle">
           <div class="overlay-card">
@@ -269,6 +280,7 @@
 
   <!-- Modular Game Scripts (Dependency Order) -->
   <script src="js/audio.js"></script>
+  <script src="js/achievements.js"></script>
   <script src="js/physics.js"></script>
   <script src="js/player.js"></script>
   <script src="js/levels.js"></script>
