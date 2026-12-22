@@ -428,6 +428,9 @@
     }
 
     triggerTakeoffEffect() {
+      if (BounceLab.Audio && typeof BounceLab.Audio.playJump === "function") {
+        BounceLab.Audio.playJump();
+      }
       this.squashImpulseX = -0.14;
       this.squashImpulseY = 0.16;
       this.spawnBurst(this.x, this.y - 4, 7, -1);
