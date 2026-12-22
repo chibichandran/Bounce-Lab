@@ -444,6 +444,69 @@
       if (gamepadStatus) gamepadStatus.textContent = "NOT CONNECTED";
     });
 
+    // Interactive Tutorial Onboarding (Phase 27)
+    const TUT_KEY = "bounceLabTutorialComplete";
+    const tutorialBar = document.getElementById("tutorialBar");
+    const tutorialStepTag = document.getElementById("tutorialStepTag");
+    const tutorialStepText = document.getElementById("tutorialStepText");
+    const skipTutorialBtn = document.getElementById("skipTutorialBtn");
+    const tutSteps = [
+      "Move with A / D or Arrow Keys",
+      "Jump with Space / W / Up Arrow",
+      "Bounce on a Standard, Power, or Energy Pad",
+      "Collect a glowing Crystal, Core, or Token",
+      "Reach the Exit Portal to clear Calibration Chamber"
+    ];
+    let tutIndex = 0;
+    let tutDone = false;
+    try {
+      tutDone = window.localStorage.getItem(TUT_KEY) === "1";
+    } catch (_err) {
+      tutDone = false;
+    }
+
+    const renderTutorialBar = () => {
+      if (!tutorialBar) return;
+      const shouldShow =
+        !tutDone &&
+        game.state === "active" &&
+        game.levels.currentIndex === 0 &&
+        game.showTutorialPrompts &&
+        tutIndex < tutSteps.length;
+      tutorialBar.classList.toggle("is-hidden", !shouldShow);
+      if (shouldShow) {
+        if (tutorialStepTag) tutorialStepTag.textContent = `STEP ${tutIndex + 1}/${tutSteps.length}`;
+        if (tutorialStepText) tutorialStepText.textContent = tutSteps[tutIndex];
+      }
+    };
+
+    const completeTutorial = () => {
+      tutDone = true;
+      try {
+        window.localStorage.setItem(TUT_KEY, "1");
+      } catch (_err) {
+        // Ignore storage errors
+      }
+      renderTutorialBar();
+    };
+
+    if (skipTutorialBtn) {
+      skipTutorialBtn.addEventListener("click", completeTutorial);
+    }
+
+    window.setInterval(() => {
+      if (tutDone || game.state !== "active" || game.levels.currentIndex !== 0) {
+        renderTutorialBar();
+        return;
+      }
+      if (tutIndex === 0 && Math.abs(game.player.vx) > 20) tutIndex = 1;
+      else if (tutIndex === 1 && !game.player.grounded) tutIndex = 2;
+      else if (tutIndex === 2 && game.bounceCount > 0) tutIndex = 3;
+      else if (tutIndex === 3 && (game.collectedCount || 0) > 0) tutIndex = 4;
+      else if (tutIndex === 4 && game.levelComplete) completeTutorial();
+      renderTutorialBar();
+    }, 180);
+
     // Audio Manager & Settings wiring (Phase 17)
     const audio = BounceLab.Audio;
     if (audio) {
