@@ -20,7 +20,11 @@
     const resolutionLabel = document.getElementById("resolutionLabel");
     const completeOverlay = document.getElementById("completeOverlay");
     const completeLevelName = document.getElementById("completeLevelName");
+    const completeScore = document.getElementById("completeScore");
     const completeTime = document.getElementById("completeTime");
+    const completeBounces = document.getElementById("completeBounces");
+    const completeLandings = document.getElementById("completeLandings");
+    const completeRating = document.getElementById("completeRating");
     const replayButton = document.getElementById("replayButton");
     const menuButton = document.getElementById("menuButton");
     const continueButton = document.getElementById("continueButton");
@@ -120,9 +124,13 @@
       if (hudStatus) hudStatus.textContent = "READY";
     };
 
-    game.onLevelComplete = ({ levelName, time, hasNextLevel }) => {
+    game.onLevelComplete = ({ levelName, formattedTime, score, bounces, landings, rating, hasNextLevel }) => {
       if (completeLevelName) completeLevelName.textContent = levelName.toUpperCase();
-      if (completeTime) completeTime.textContent = `${time.toFixed(2)}s`;
+      if (completeScore) completeScore.textContent = String(score);
+      if (completeTime) completeTime.textContent = formattedTime;
+      if (completeBounces) completeBounces.textContent = String(bounces);
+      if (completeLandings) completeLandings.textContent = String(landings);
+      if (completeRating) completeRating.textContent = rating;
       if (continueButton) {
         continueButton.disabled = !hasNextLevel;
         continueButton.title = hasNextLevel ? "Proceed to next sector" : "All sectors complete";

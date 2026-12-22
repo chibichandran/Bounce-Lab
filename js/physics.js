@@ -116,6 +116,7 @@
       let impactSpeed = 0;
 
       for (const plat of platforms) {
+        if (plat.timed && plat.state === "inactive") continue;
         const left = entity.x - halfW;
         const right = entity.x + halfW;
         const top = entity.y - height;

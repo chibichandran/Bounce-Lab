@@ -442,6 +442,9 @@
     }
 
     triggerLandingEffect(impactSpeed) {
+      if (typeof this.onLand === "function" && impactSpeed > 60) {
+        this.onLand(impactSpeed);
+      }
       const intensity = Math.min(1, impactSpeed / 700);
       this.squashImpulseX = 0.18 * intensity;
       this.squashImpulseY = -0.16 * intensity;
@@ -457,6 +460,9 @@
     }
 
     triggerBounceEffect(padType) {
+      if (typeof this.onBounce === "function") {
+        this.onBounce(padType);
+      }
       this.setAnimationState(ANIMATION_STATES.BOUNCE);
       const powerScale = padType === "energy" ? 1.35 : padType === "power" ? 1.15 : 1;
       this.squashImpulseX = -0.18 * powerScale;

@@ -123,6 +123,20 @@
           { id: "r-plat-4", type: "narrow", x: 740, y: 240, width: 115, height: 16 },
           { id: "r-plat-5", type: "elevated", x: 430, y: 520, width: 160, height: 18 },
           { id: "r-plat-6", type: "elevated", x: 860, y: 390, width: 170, height: 18 },
+          {
+            id: "r-plat-timed",
+            type: "narrow",
+            x: 910,
+            y: 265,
+            width: 115,
+            height: 16,
+            timed: true,
+            period: 5.0,
+            activeDuration: 3.1,
+            warnDuration: 0.9,
+            offset: 0,
+            state: "active"
+          },
           { id: "r-plat-exit", type: "standard", x: 1065, y: 170, width: 150, height: 18 }
         ],
         bouncePads: [
@@ -263,6 +277,21 @@
           pad.activation = Math.max(0, pad.activation - dt * 3.4);
         }
       }
+      const platforms = this.getPlatforms();
+      for (const plat of platforms) {
+        if (!plat.timed) continue;
+        const period = plat.period ?? 5.0;
+        const activeDur = plat.activeDuration ?? 3.1;
+        const warnDur = plat.warnDuration ?? 0.9;
+        const cycle = (this.elapsedTime + (plat.offset ?? 0)) % period;
+        if (cycle < activeDur - warnDur) {
+          plat.state = "active";
+        } else if (cycle < activeDur) {
+          plat.state = "warning";
+        } else {
+          plat.state = "inactive";
+        }
+      }
     },
 
     renderPlatforms(ctx) {
@@ -279,6 +308,21 @@
       const pulse = 0.55 + 0.45 * Math.sin(this.elapsedTime * 3 + plat.x * 0.015);
 
       ctx.save();
+
+      if (plat.timed && plat.state === "inactive") {
+        ctx.strokeStyle = "rgba(192, 132, 252, 0.28)";
+        ctx.lineWidth = 1.4;
+        ctx.setLineDash([6, 6]);
+        ctx.beginPath();
+        ctx.roundRect(plat.x, plat.y, plat.width, plat.height, 5);
+        ctx.stroke();
+        ctx.restore();
+        return;
+      }
+
+      if (plat.timed && plat.state === "warning") {
+        ctx.globalAlpha = 0.45 + 0.45 * Math.abs(Math.sin(this.elapsedTime * 12));
+      }
 
       // Subtle underside ambient glow
       const underGlow = ctx.createLinearGradient(0, plat.y + plat.height, 0, plat.y + plat.height + 22);

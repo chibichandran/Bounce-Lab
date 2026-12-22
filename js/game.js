@@ -39,10 +39,39 @@
       this.physics.init();
       this.levels.init();
       this.player.init();
+      this.player.onBounce = (padType) => this.recordBounce(padType);
+      this.player.onLand = () => this.recordLanding();
+      this.levelResults = {};
       this.resetLevel();
       this.resize();
       this.startLoop();
       return true;
+    }
+
+    formatTime(seconds) {
+      const total = Math.max(0, Math.floor(seconds));
+      const m = String(Math.floor(total / 60)).padStart(2, "0");
+      const s = String(total % 60).padStart(2, "0");
+      return `${m}:${s}`;
+    }
+
+    getRating(time, score) {
+      if (time <= 25 && score >= 350) return "GOLD";
+      if (time <= 45 && score >= 280) return "SILVER";
+      return "BRONZE";
+    }
+
+    recordBounce(padType) {
+      if (this.state !== "active" || this.levelComplete) return;
+      this.bounceCount += 1;
+      const pts = padType === "energy" ? 40 : padType === "power" ? 25 : 15;
+      this.score += pts;
+    }
+
+    recordLanding() {
+      if (this.state !== "active" || this.levelComplete) return;
+      this.landingCount += 1;
+      this.score += 10;
     }
 
     resetLevel() {
@@ -53,6 +82,9 @@
       this.player.vy = 0;
       this.player.grounded = true;
       this.levelTimer = 0;
+      this.score = 0;
+      this.bounceCount = 0;
+      this.landingCount = 0;
       this.introTimer = 2.8;
       this.levelComplete = false;
       this.completionParticles = [];
@@ -139,11 +171,27 @@
         this.player.setActive(false);
         this.player.vx = 0;
         this.player.vy = 0;
+        this.score += 250;
+        const level = this.levels.getCurrentLevel();
+        const levelId = level ? level.id : `level-${this.levels.currentIndex}`;
+        const rating = this.getRating(this.levelTimer, this.score);
+        this.levelResults[levelId] = {
+          score: this.score,
+          time: this.levelTimer,
+          bounces: this.bounceCount,
+          landings: this.landingCount,
+          rating
+        };
         this.spawnCompletionParticles();
         if (typeof this.onLevelComplete === "function") {
           this.onLevelComplete({
-            levelName: (this.levels.getCurrentLevel() || {}).name || "Calibration Chamber",
+            levelName: (level || {}).name || "Calibration Chamber",
             time: this.levelTimer,
+            formattedTime: this.formatTime(this.levelTimer),
+            score: this.score,
+            bounces: this.bounceCount,
+            landings: this.landingCount,
+            rating,
             hasNextLevel: this.levels.hasNextLevel()
           });
         }
@@ -228,9 +276,13 @@
           h - 38
         );
         ctx.font = '600 12px "Cascadia Code", "Consolas", monospace';
-        ctx.fillStyle = "rgba(226, 232, 240, 0.72)";
+        ctx.fillStyle = "rgba(34, 211, 238, 0.9)";
+        ctx.textAlign = "left";
+        ctx.fillText(`SCORE ${String(this.score).padStart(4, "0")}   BOUNCES ${this.bounceCount}`, 38, 32);
+
+        ctx.fillStyle = "rgba(226, 232, 240, 0.85)";
         ctx.textAlign = "right";
-        ctx.fillText(`TIME ${this.levelTimer.toFixed(1)}s`, w - 38, 32);
+        ctx.fillText(`TIME ${this.formatTime(this.levelTimer)}`, w - 38, 32);
         ctx.restore();
 
         // Brief level introduction banner
