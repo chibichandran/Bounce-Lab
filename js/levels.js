@@ -112,6 +112,9 @@
           { id: "c1-2", type: "crystal", x: 480, y: 360, points: 50, collected: false },
           { id: "c1-3", type: "core", x: 750, y: 270, points: 100, collected: false },
           { id: "c1-token", type: "token", x: 590, y: 168, points: 250, collected: false }
+        ],
+        checkpoints: [
+          { id: "cp-1", x: 480, y: 400, activated: false }
         ]
       },
       {
@@ -232,6 +235,9 @@
           { id: "c2-2", type: "crystal", x: 380, y: 370, points: 50, collected: false },
           { id: "c2-3", type: "core", x: 597, y: 275, points: 100, collected: false },
           { id: "c2-token", type: "token", x: 797, y: 196, points: 250, collected: false }
+        ],
+        checkpoints: [
+          { id: "cp-2", x: 597, y: 315, activated: false }
         ]
       }
     ],
@@ -367,6 +373,67 @@
         }
       }
       return picked;
+    },
+
+    getCheckpoints() {
+      const level = this.getCurrentLevel();
+      return level && Array.isArray(level.checkpoints) ? level.checkpoints : [];
+    },
+
+    resetCheckpoints() {
+      for (const cp of this.getCheckpoints()) {
+        cp.activated = false;
+      }
+    },
+
+    renderCheckpoints(ctx) {
+      const cps = this.getCheckpoints();
+      if (!ctx || cps.length === 0) return;
+      const pulse = 0.5 + 0.5 * Math.sin(this.elapsedTime * 4);
+      for (const cp of cps) {
+        ctx.save();
+        const color = cp.activated ? "#22d3ee" : "rgba(148, 163, 184, 0.55)";
+        // Vertical pole
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(cp.x, cp.y);
+        ctx.lineTo(cp.x, cp.y - 42);
+        ctx.stroke();
+
+        // Beacon diamond
+        ctx.fillStyle = cp.activated
+          ? `rgba(34, 211, 238, ${(0.75 + pulse * 0.25).toFixed(2)})`
+          : "rgba(148, 163, 184, 0.35)";
+        ctx.beginPath();
+        ctx.moveTo(cp.x, cp.y - 54);
+        ctx.lineTo(cp.x + 8, cp.y - 44);
+        ctx.lineTo(cp.x, cp.y - 34);
+        ctx.lineTo(cp.x - 8, cp.y - 44);
+        ctx.closePath();
+        ctx.fill();
+
+        if (cp.activated) {
+          ctx.font = '700 8px "Cascadia Code", "Consolas", monospace';
+          ctx.fillStyle = "#22d3ee";
+          ctx.textAlign = "center";
+          ctx.fillText("CP", cp.x, cp.y - 60);
+        }
+        ctx.restore();
+      }
+    },
+
+    checkCheckpointActivation(player) {
+      if (!player) return null;
+      const pCenterY = player.y - (player.height * (player.scale || 1)) * 0.5;
+      for (const cp of this.getCheckpoints()) {
+        if (cp.activated) continue;
+        if (Math.hypot(player.x - cp.x, pCenterY - (cp.y - 24)) <= 36) {
+          cp.activated = true;
+          return cp;
+        }
+      }
+      return null;
     },
 
     update(dt) {

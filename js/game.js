@@ -131,11 +131,16 @@
       this.shakeTime = 0;
       this.shakeIntensity = 0;
       this.trailTimer = 0;
+      this.activeCheckpoint = null;
+      this.checkpointNoticeTimer = 0;
       if (this.hazards && typeof this.hazards.reset === "function") {
         this.hazards.reset();
       }
       if (this.levels && typeof this.levels.resetCollectibles === "function") {
         this.levels.resetCollectibles();
+      }
+      if (this.levels && typeof this.levels.resetCheckpoints === "function") {
+        this.levels.resetCheckpoints();
       }
       if (this.state === "active") {
         this.player.setActive(true);
@@ -211,6 +216,9 @@
       if (this.hazardHitFlash > 0) {
         this.hazardHitFlash = Math.max(0, this.hazardHitFlash - dt * 2.5);
       }
+      if (this.checkpointNoticeTimer > 0) {
+        this.checkpointNoticeTimer = Math.max(0, this.checkpointNoticeTimer - dt);
+      }
       if (this.shakeTime > 0) {
         this.shakeTime = Math.max(0, this.shakeTime - dt);
         if (this.shakeTime === 0) this.shakeIntensity = 0;
@@ -260,11 +268,32 @@
       if (
         this.state === "active" &&
         !this.levelComplete &&
+        this.levels.checkCheckpointActivation
+      ) {
+        const cp = this.levels.checkCheckpointActivation(this.player);
+        if (cp) {
+          this.activeCheckpoint = cp;
+          this.checkpointNoticeTimer = 1.8;
+          if (BounceLab.Audio) BounceLab.Audio.playCheckpoint();
+        }
+      }
+
+      if (
+        this.state === "active" &&
+        !this.levelComplete &&
         this.hazards &&
         this.hazards.checkCollision(this.player, levelHazards)
       ) {
         if (BounceLab.Audio) BounceLab.Audio.playHazardHit();
-        this.resetLevel();
+        if (this.activeCheckpoint) {
+          this.player.setPosition(this.activeCheckpoint.x, this.activeCheckpoint.y);
+          this.player.vx = 0;
+          this.player.vy = 0;
+          this.player.grounded = true;
+          this.hazards.triggered = false;
+        } else {
+          this.resetLevel();
+        }
         this.hazardHitFlash = 0.65;
         return;
       }
@@ -360,6 +389,7 @@
       this.levels.renderSpawnMarker(ctx);
       this.levels.renderPlatforms(ctx);
       this.levels.renderBouncePads(ctx);
+      this.levels.renderCheckpoints(ctx);
       this.levels.renderCollectibles(ctx);
       this.levels.renderGoalPortal(ctx);
 
@@ -445,6 +475,16 @@
           ctx.save();
           ctx.fillStyle = `rgba(244, 63, 94, ${(this.hazardHitFlash * 0.45).toFixed(2)})`;
           ctx.fillRect(0, 0, w, h);
+          ctx.restore();
+        }
+
+        if (this.checkpointNoticeTimer > 0) {
+          ctx.save();
+          ctx.globalAlpha = Math.min(1, this.checkpointNoticeTimer / 0.5);
+          ctx.font = '700 13px "Cascadia Code", "Consolas", monospace';
+          ctx.fillStyle = "#22d3ee";
+          ctx.textAlign = "center";
+          ctx.fillText("CHECKPOINT ACTIVATED", w * 0.5, 62);
           ctx.restore();
         }
       }

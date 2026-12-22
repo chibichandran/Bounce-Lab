@@ -180,6 +180,11 @@
       }
     },
 
+    playCheckpoint() {
+      if (!this.unlock()) return;
+      this.playTone(440, 0.14, "triangle", 0.16, this.sfxGain, 660);
+    },
+
     playClick() {
       if (!this.unlock()) return;
       this.playTone(580, 0.055, "sine", 0.1, this.sfxGain, 760);
