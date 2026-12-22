@@ -119,7 +119,8 @@
         if (typeof this.onLevelComplete === "function") {
           this.onLevelComplete({
             levelName: (this.levels.getCurrentLevel() || {}).name || "Calibration Chamber",
-            time: this.levelTimer
+            time: this.levelTimer,
+            hasNextLevel: this.levels.hasNextLevel()
           });
         }
       }
@@ -165,7 +166,8 @@
       const h = this.height || this.logicalHeight;
 
       // Render layered futuristic laboratory environment
-      this.environment.render(ctx);
+      const currentLevel = this.levels.getCurrentLevel();
+      this.environment.render(ctx, currentLevel ? currentLevel.theme : "neon-lab");
 
       // Render spawn marker, platforms, interactive bounce pads, and exit portal
       this.levels.renderSpawnMarker(ctx);
@@ -218,7 +220,7 @@
           ctx.font = '700 22px "Segoe UI", system-ui, sans-serif';
           ctx.fillStyle = "#e8f4ff";
           ctx.textAlign = "center";
-          ctx.fillText("CALIBRATION CHAMBER", w * 0.5, 114);
+          ctx.fillText(level ? level.name.toUpperCase() : "CHAMBER", w * 0.5, 114);
 
           ctx.font = '500 12px "Cascadia Code", "Consolas", monospace';
           ctx.fillStyle = "#22d3ee";

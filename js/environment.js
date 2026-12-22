@@ -74,7 +74,12 @@
       }
     }
 
-    render(ctx) {
+    render(ctx, theme = "neon-lab") {
+      if (theme === "pulse-reactor") {
+        this.renderPulseReactor(ctx);
+        return;
+      }
+
       const w = this.width;
       const h = this.height;
       const floorY = h - 96;
@@ -348,6 +353,135 @@
       grad.addColorStop(1, "rgba(34, 211, 238, 0)");
       ctx.fillStyle = grad;
       ctx.fillRect(0, scanY - 12, w, 24);
+    }
+
+    renderPulseReactor(ctx) {
+      const w = this.width;
+      const h = this.height;
+      const floorY = h - 96;
+      const cx = w * 0.5;
+      const cy = floorY * 0.48;
+      const pulse = 0.5 + 0.5 * Math.sin(this.elapsedTime * 3.2);
+
+      // Deep navy & dark purple reactor backdrop
+      const bg = ctx.createLinearGradient(0, 0, 0, h);
+      bg.addColorStop(0, "#040614");
+      bg.addColorStop(0.55, "#0b0b28");
+      bg.addColorStop(1, "#13092b");
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, w, h);
+
+      // Subtle perspective grid
+      ctx.save();
+      ctx.strokeStyle = "rgba(168, 85, 247, 0.06)";
+      ctx.lineWidth = 1;
+      for (let x = 0; x <= w; x += 64) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, floorY);
+        ctx.stroke();
+      }
+      for (let y = 0; y <= floorY; y += 64) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(w, y);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Animated horizontal energy pipelines
+      ctx.save();
+      for (const py of [130, 320, 480]) {
+        ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+        ctx.fillRect(0, py - 6, w, 12);
+        const flowX = ((this.elapsedTime * 160 + py * 2) % (w + 180)) - 180;
+        const pipeGrad = ctx.createLinearGradient(flowX, 0, flowX + 180, 0);
+        pipeGrad.addColorStop(0, "rgba(34, 211, 238, 0)");
+        pipeGrad.addColorStop(0.5, "rgba(34, 211, 238, 0.55)");
+        pipeGrad.addColorStop(1, "rgba(168, 85, 247, 0)");
+        ctx.fillStyle = pipeGrad;
+        ctx.fillRect(flowX, py - 2, 180, 4);
+      }
+      ctx.restore();
+
+      // Central Energy Reactor Core
+      ctx.save();
+      const coreGlow = ctx.createRadialGradient(cx, cy, 18, cx, cy, 240);
+      coreGlow.addColorStop(0, `rgba(34, 211, 238, ${(0.34 + pulse * 0.16).toFixed(2)})`);
+      coreGlow.addColorStop(0.45, `rgba(168, 85, 247, ${(0.22 + pulse * 0.12).toFixed(2)})`);
+      coreGlow.addColorStop(1, "rgba(11, 11, 40, 0)");
+      ctx.fillStyle = coreGlow;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 240, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Rotating outer reactor rings
+      const rings = [
+        { r: 155, speed: 0.45, color: "rgba(59, 130, 246, 0.55)", dash: [24, 14], width: 3 },
+        { r: 122, speed: -0.75, color: "rgba(168, 85, 247, 0.65)", dash: [16, 10], width: 2.5 },
+        { r: 88, speed: 1.15, color: "rgba(34, 211, 238, 0.8)", dash: [12, 8], width: 2.2 }
+      ];
+      for (const ring of rings) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(this.elapsedTime * ring.speed);
+        ctx.strokeStyle = ring.color;
+        ctx.lineWidth = ring.width;
+        ctx.setLineDash(ring.dash);
+        ctx.beginPath();
+        ctx.arc(0, 0, ring.r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Pulsating inner core orb
+      ctx.fillStyle = `rgba(224, 242, 254, ${(0.65 + pulse * 0.3).toFixed(2)})`;
+      ctx.shadowColor = "#22d3ee";
+      ctx.shadowBlur = 22 + pulse * 14;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 28 + pulse * 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      // Subtle animated electrical arcs
+      ctx.strokeStyle = `rgba(34, 211, 238, ${(0.35 + pulse * 0.35).toFixed(2)})`;
+      ctx.lineWidth = 1.4;
+      for (let i = 0; i < 4; i += 1) {
+        const a = this.elapsedTime * 1.8 + (Math.PI * 0.5 * i);
+        const r1 = 36;
+        const r2 = 84;
+        const midA = a + Math.sin(this.elapsedTime * 9 + i) * 0.14;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
+        ctx.lineTo(cx + Math.cos(midA) * 60, cy + Math.sin(midA) * 60);
+        ctx.lineTo(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Reactor particles
+      for (const p of this.particles) {
+        ctx.save();
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Chamber floor deck
+      const floorGrad = ctx.createLinearGradient(0, floorY, 0, h);
+      floorGrad.addColorStop(0, "#111633");
+      floorGrad.addColorStop(1, "#050714");
+      ctx.fillStyle = floorGrad;
+      ctx.fillRect(0, floorY, w, h - floorY);
+
+      ctx.strokeStyle = "rgba(168, 85, 247, 0.55)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, floorY);
+      ctx.lineTo(w, floorY);
+      ctx.stroke();
     }
   }
 

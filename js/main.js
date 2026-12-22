@@ -16,12 +16,14 @@
     const loaderText = document.getElementById("loaderText");
     const loaderPercent = document.getElementById("loaderPercent");
     const hudStatus = document.getElementById("hudStatus");
+    const hudSector = document.getElementById("hudSector");
     const resolutionLabel = document.getElementById("resolutionLabel");
     const completeOverlay = document.getElementById("completeOverlay");
     const completeLevelName = document.getElementById("completeLevelName");
     const completeTime = document.getElementById("completeTime");
     const replayButton = document.getElementById("replayButton");
     const menuButton = document.getElementById("menuButton");
+    const continueButton = document.getElementById("continueButton");
 
     if (!canvas) {
       console.error("Bounce Lab: #gameCanvas element not found.");
@@ -78,10 +80,17 @@
       }
     }, 90);
 
+    const updateSectorHud = () => {
+      if (!hudSector) return;
+      const sectorNum = String(game.levels.currentIndex + 1).padStart(2, "0");
+      hudSector.textContent = sectorNum;
+    };
+
     const enterLab = () => {
       if (game.state !== "ready") return;
       if (completeOverlay) completeOverlay.classList.add("is-hidden");
       game.setState("active");
+      updateSectorHud();
       if (startOverlay) startOverlay.classList.add("is-hidden");
       if (hudStatus) hudStatus.textContent = "ONLINE";
     };
@@ -89,20 +98,35 @@
     const replayLevel = () => {
       if (completeOverlay) completeOverlay.classList.add("is-hidden");
       game.setState("active");
+      updateSectorHud();
+      if (hudStatus) hudStatus.textContent = "ONLINE";
+    };
+
+    const continueToNextLevel = () => {
+      if (!game.levels.nextLevel()) return;
+      if (completeOverlay) completeOverlay.classList.add("is-hidden");
+      game.setState("active");
+      updateSectorHud();
       if (hudStatus) hudStatus.textContent = "ONLINE";
     };
 
     const returnToMainMenu = () => {
       if (completeOverlay) completeOverlay.classList.add("is-hidden");
+      game.levels.setLevel(0);
       game.resetLevel();
       game.setState("ready");
+      updateSectorHud();
       if (startOverlay) startOverlay.classList.remove("is-hidden");
       if (hudStatus) hudStatus.textContent = "READY";
     };
 
-    game.onLevelComplete = ({ levelName, time }) => {
+    game.onLevelComplete = ({ levelName, time, hasNextLevel }) => {
       if (completeLevelName) completeLevelName.textContent = levelName.toUpperCase();
       if (completeTime) completeTime.textContent = `${time.toFixed(2)}s`;
+      if (continueButton) {
+        continueButton.disabled = !hasNextLevel;
+        continueButton.title = hasNextLevel ? "Proceed to next sector" : "All sectors complete";
+      }
       if (completeOverlay) completeOverlay.classList.remove("is-hidden");
       if (hudStatus) hudStatus.textContent = "COMPLETE";
     };
@@ -115,6 +139,9 @@
     }
     if (menuButton) {
       menuButton.addEventListener("click", returnToMainMenu);
+    }
+    if (continueButton) {
+      continueButton.addEventListener("click", continueToNextLevel);
     }
 
     window.addEventListener("keydown", (event) => {

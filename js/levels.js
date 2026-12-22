@@ -107,6 +107,53 @@
             activation: 0
           }
         ]
+      },
+      {
+        id: "sector-02",
+        name: "Pulse Reactor",
+        objective: "Ascend the reactor core to reach the Exit Portal.",
+        theme: "pulse-reactor",
+        spawn: { x: 110, y: 624 },
+        goal: { x: 1140, y: 170, radius: 34, label: "EXIT" },
+        tutorialPrompts: [],
+        platforms: [
+          { id: "r-plat-1", type: "standard", x: 50, y: 510, width: 170, height: 18 },
+          { id: "r-plat-2", type: "elevated", x: 300, y: 410, width: 160, height: 18 },
+          { id: "r-plat-3", type: "narrow", x: 540, y: 315, width: 115, height: 16 },
+          { id: "r-plat-4", type: "narrow", x: 740, y: 240, width: 115, height: 16 },
+          { id: "r-plat-5", type: "elevated", x: 430, y: 520, width: 160, height: 18 },
+          { id: "r-plat-6", type: "elevated", x: 860, y: 390, width: 170, height: 18 },
+          { id: "r-plat-exit", type: "standard", x: 1065, y: 170, width: 150, height: 18 }
+        ],
+        bouncePads: [
+          {
+            id: "r-pad-std",
+            type: "standard",
+            x: 240,
+            y: 608,
+            width: 115,
+            height: 16,
+            activation: 0
+          },
+          {
+            id: "r-pad-pwr",
+            type: "power",
+            x: 620,
+            y: 608,
+            width: 120,
+            height: 16,
+            activation: 0
+          },
+          {
+            id: "r-pad-nrg",
+            type: "energy",
+            x: 910,
+            y: 374,
+            width: 110,
+            height: 16,
+            activation: 0
+          }
+        ]
       }
     ],
 
@@ -118,6 +165,26 @@
 
     getCurrentLevel() {
       return this.registry[this.currentIndex] || null;
+    },
+
+    hasNextLevel() {
+      return this.currentIndex + 1 < this.registry.length;
+    },
+
+    nextLevel() {
+      if (this.hasNextLevel()) {
+        this.currentIndex += 1;
+        return true;
+      }
+      return false;
+    },
+
+    setLevel(index) {
+      if (index >= 0 && index < this.registry.length) {
+        this.currentIndex = index;
+        return true;
+      }
+      return false;
     },
 
     getBouncePads() {
