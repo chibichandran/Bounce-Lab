@@ -262,6 +262,90 @@
       });
     }
 
+    // Audio Manager & Settings wiring (Phase 17)
+    const audio = BounceLab.Audio;
+    if (audio) {
+      audio.init();
+      const masterSlider = document.getElementById("masterVolumeSlider");
+      const musicSlider = document.getElementById("musicVolumeSlider");
+      const sfxSlider = document.getElementById("sfxVolumeSlider");
+      const masterLabel = document.getElementById("masterVolLabel");
+      const musicLabel = document.getElementById("musicVolLabel");
+      const sfxLabel = document.getElementById("sfxVolLabel");
+      const toggleMute = document.getElementById("toggleMute");
+      const toggleMusic = document.getElementById("toggleMusic");
+      const toggleSfx = document.getElementById("toggleSfx");
+
+      if (masterSlider) {
+        masterSlider.value = Math.round(audio.settings.masterVolume * 100);
+        if (masterLabel) masterLabel.textContent = `${masterSlider.value}%`;
+        masterSlider.addEventListener("input", () => {
+          audio.unlock();
+          if (masterLabel) masterLabel.textContent = `${masterSlider.value}%`;
+          audio.updateSetting("masterVolume", Number(masterSlider.value) / 100);
+        });
+      }
+      if (musicSlider) {
+        musicSlider.value = Math.round(audio.settings.musicVolume * 100);
+        if (musicLabel) musicLabel.textContent = `${musicSlider.value}%`;
+        musicSlider.addEventListener("input", () => {
+          audio.unlock();
+          if (musicLabel) musicLabel.textContent = `${musicSlider.value}%`;
+          audio.updateSetting("musicVolume", Number(musicSlider.value) / 100);
+        });
+      }
+      if (sfxSlider) {
+        sfxSlider.value = Math.round(audio.settings.sfxVolume * 100);
+        if (sfxLabel) sfxLabel.textContent = `${sfxSlider.value}%`;
+        sfxSlider.addEventListener("input", () => {
+          audio.unlock();
+          if (sfxLabel) sfxLabel.textContent = `${sfxSlider.value}%`;
+          audio.updateSetting("sfxVolume", Number(sfxSlider.value) / 100);
+        });
+      }
+      if (toggleMute) {
+        toggleMute.checked = Boolean(audio.settings.muted);
+        toggleMute.addEventListener("change", () => {
+          audio.unlock();
+          audio.updateSetting("muted", toggleMute.checked);
+        });
+      }
+      if (toggleMusic) {
+        toggleMusic.checked = Boolean(audio.settings.musicEnabled);
+        toggleMusic.addEventListener("change", () => {
+          audio.unlock();
+          audio.updateSetting("musicEnabled", toggleMusic.checked);
+        });
+      }
+      if (toggleSfx) {
+        toggleSfx.checked = Boolean(audio.settings.sfxEnabled);
+        toggleSfx.addEventListener("change", () => {
+          audio.unlock();
+          audio.updateSetting("sfxEnabled", toggleSfx.checked);
+        });
+      }
+    }
+
+    const syncMusic = () => {
+      if (!audio) return;
+      if (game.state === "ready") {
+        audio.setPaused(false);
+        audio.setMusicTrack("menu");
+      } else if (game.state === "paused") {
+        audio.setPaused(true);
+      } else if (game.state === "active") {
+        audio.setPaused(false);
+        audio.setMusicTrack(game.levels.currentIndex === 1 ? "level2" : "level1");
+      }
+    };
+
+    document.addEventListener("click", (event) => {
+      if (audio && event.target.closest("button")) {
+        audio.playClick();
+        syncMusic();
+      }
+    });
+
     window.addEventListener("keydown", (event) => {
       if (game.state === "ready" && (event.key === "Enter" || event.key === " ")) {
         event.preventDefault();

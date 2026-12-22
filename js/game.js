@@ -67,12 +67,14 @@
       this.bounceCount += 1;
       const pts = padType === "energy" ? 40 : padType === "power" ? 25 : 15;
       this.score += pts;
+      if (BounceLab.Audio) BounceLab.Audio.playBounce(padType);
     }
 
     recordLanding() {
       if (this.state !== "active" || this.levelComplete) return;
       this.landingCount += 1;
       this.score += 10;
+      if (BounceLab.Audio) BounceLab.Audio.playLand();
     }
 
     resetLevel() {
@@ -176,6 +178,7 @@
         this.hazards &&
         this.hazards.checkCollision(this.player, levelHazards)
       ) {
+        if (BounceLab.Audio) BounceLab.Audio.playHazardHit();
         this.resetLevel();
         this.hazardHitFlash = 0.65;
         return;
@@ -202,6 +205,7 @@
           rating
         };
         this.spawnCompletionParticles();
+        if (BounceLab.Audio) BounceLab.Audio.playLevelComplete();
         if (typeof this.onLevelComplete === "function") {
           this.onLevelComplete({
             levelName: (level || {}).name || "Calibration Chamber",

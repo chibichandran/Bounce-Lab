@@ -151,6 +151,30 @@
                 <span>Show In-Game Tutorial Prompts</span>
                 <input type="checkbox" id="toggleTutorials" checked />
               </label>
+              <label class="setting-row">
+                <span>Master Volume (<span id="masterVolLabel">80%</span>)</span>
+                <input type="range" id="masterVolumeSlider" min="0" max="100" value="80" />
+              </label>
+              <label class="setting-row">
+                <span>Music Volume (<span id="musicVolLabel">50%</span>)</span>
+                <input type="range" id="musicVolumeSlider" min="0" max="100" value="50" />
+              </label>
+              <label class="setting-row">
+                <span>SFX Volume (<span id="sfxVolLabel">80%</span>)</span>
+                <input type="range" id="sfxVolumeSlider" min="0" max="100" value="80" />
+              </label>
+              <label class="setting-row">
+                <span>Mute All Audio</span>
+                <input type="checkbox" id="toggleMute" />
+              </label>
+              <label class="setting-row">
+                <span>Background Music</span>
+                <input type="checkbox" id="toggleMusic" checked />
+              </label>
+              <label class="setting-row">
+                <span>Sound Effects</span>
+                <input type="checkbox" id="toggleSfx" checked />
+              </label>
             </div>
             <button class="btn-secondary" id="settingsBackButton" type="button">BACK</button>
           </div>
@@ -244,6 +268,7 @@
   </main>
 
   <!-- Modular Game Scripts (Dependency Order) -->
+  <script src="js/audio.js"></script>
   <script src="js/physics.js"></script>
   <script src="js/player.js"></script>
   <script src="js/levels.js"></script>
