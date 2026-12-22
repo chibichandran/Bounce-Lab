@@ -23,6 +23,7 @@
       // Core subsystem references
       this.physics = BounceLab.Physics;
       this.levels = BounceLab.Levels;
+      this.hazards = BounceLab.Hazards;
       this.player = new BounceLab.Player({
         x: this.logicalWidth * 0.5,
         y: this.logicalHeight - 96
@@ -55,6 +56,10 @@
       this.introTimer = 2.8;
       this.levelComplete = false;
       this.completionParticles = [];
+      this.hazardHitFlash = 0;
+      if (this.hazards && typeof this.hazards.reset === "function") {
+        this.hazards.reset();
+      }
       if (this.state === "active") {
         this.player.setActive(true);
       }
@@ -104,7 +109,26 @@
         }
       }
 
+      const levelHazards = this.levels.getHazards();
+      if (this.hazards && typeof this.hazards.update === "function") {
+        this.hazards.update(dt, levelHazards);
+      }
+      if (this.hazardHitFlash > 0) {
+        this.hazardHitFlash = Math.max(0, this.hazardHitFlash - dt * 2.5);
+      }
+
       this.player.update(dt);
+
+      if (
+        this.state === "active" &&
+        !this.levelComplete &&
+        this.hazards &&
+        this.hazards.checkCollision(this.player, levelHazards)
+      ) {
+        this.resetLevel();
+        this.hazardHitFlash = 0.65;
+        return;
+      }
 
       if (
         this.state === "active" &&
@@ -178,6 +202,11 @@
       // Render subtle glowing containment boundaries
       this.renderArenaBounds(ctx);
 
+      // Render active moving hazards (Level 2: Pulse Reactor)
+      if (this.hazards && typeof this.hazards.render === "function") {
+        this.hazards.render(ctx, this.levels.getHazards());
+      }
+
       // Render contextual tutorial prompts
       if (this.state === "active" && !this.levelComplete) {
         this.levels.renderTutorialPrompts(ctx, this.player);
@@ -236,6 +265,14 @@
           ctx.beginPath();
           ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
           ctx.fill();
+          ctx.restore();
+        }
+
+        // Brief hazard collision impact flash
+        if (this.hazardHitFlash > 0) {
+          ctx.save();
+          ctx.fillStyle = `rgba(244, 63, 94, ${(this.hazardHitFlash * 0.45).toFixed(2)})`;
+          ctx.fillRect(0, 0, w, h);
           ctx.restore();
         }
       }

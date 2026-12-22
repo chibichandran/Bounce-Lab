@@ -153,6 +153,59 @@
             height: 16,
             activation: 0
           }
+        ],
+        hazards: [
+          {
+            id: "hz-orb-1",
+            type: "plasma-orb",
+            startX: 310,
+            startY: 575,
+            endX: 560,
+            endY: 575,
+            x: 310,
+            y: 575,
+            radius: 13,
+            speed: 1.5,
+            phase: 0
+          },
+          {
+            id: "hz-laser-1",
+            type: "laser-barrier",
+            x1: 500,
+            y1: 210,
+            x2: 500,
+            y2: 390,
+            thickness: 6,
+            period: 4.0,
+            warnStart: 1.9,
+            activeStart: 2.7,
+            offset: 0,
+            state: "idle"
+          },
+          {
+            id: "hz-rot-1",
+            type: "rotating-hazard",
+            cx: 640,
+            cy: 300,
+            length: 78,
+            thickness: 7,
+            speed: 1.05,
+            baseAngle: 0,
+            angle: 0
+          },
+          {
+            id: "hz-pulse-1",
+            type: "energy-pulse",
+            x: 800,
+            y: 520,
+            maxRadius: 62,
+            period: 4.2,
+            warnStart: 2.0,
+            activeStart: 2.9,
+            offset: 0.8,
+            state: "idle",
+            currentRadius: 0
+          }
         ]
       }
     ],
@@ -195,6 +248,11 @@
     getPlatforms() {
       const level = this.getCurrentLevel();
       return level && Array.isArray(level.platforms) ? level.platforms : [];
+    },
+
+    getHazards() {
+      const level = this.getCurrentLevel();
+      return level && Array.isArray(level.hazards) ? level.hazards : [];
     },
 
     update(dt) {
